@@ -1,6 +1,6 @@
 {
   "name": "avant-garde-skills",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Studio-grade UI/UX intelligence suite for AI coding agents (Gemini, Claude, Codex, AGY). Replaces generic AI slop with award-level frontend craft, APCA contrast, WebGL shaders, procedural acoustics, and multi-screen design lock.",
   "type": "module",
   "bin": {
