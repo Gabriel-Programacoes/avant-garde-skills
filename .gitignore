@@ -22,3 +22,10 @@ desktop.ini
 # Internal Roadmap and Next Steps (Ignored from GitHub)
 plan.md
 .roadmap/
+
+# Commercial / Pro & Enterprise Tiers (Never publish to public repo)
+pro/
+packages/pro/
+enterprise/
+packages/enterprise/
+dist-pro/
