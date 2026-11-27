@@ -22,15 +22,16 @@ Extract from user request. Ask only what is blocking; otherwise adopt a bold def
 
 User instructions override every default in this skill.
 
-### 1.0 Multi-Screen Continuity & Component Registry (`design-lock.mjs`)
+### 1.0 Multi-Screen Continuity & Redesign vs. Incremental (`design-lock.mjs`)
 Before choosing a paradigm, palette, or building a widget, **always run `node scripts/design-lock.mjs status <project-dir>`**:
 - **Screen 1 (`STATUS: GREENFIELD`):** Extract every reusable primitive (`Titlebar`, `CommandPalette`, `NumberScrubber`, `CalendarGrid`, `SegmentedSwitch`, `InspectorPanel`) into `components/ui/<Name>.tsx` and lock the project DNA via `node scripts/design-lock.mjs scan <project-dir> --name "<app>" --archetype "<paradigm>" --write`.
-- **Screen 2..N (`STATUS: LOCKED`):** Never drift from locked tokens/fonts in `.ui-design-lock.json`. Always run `node scripts/design-lock.mjs find <project-dir> <keyword>` (e.g. `calendar`, `scrubber`, `tabs`, `modal`) and **import/reuse** the registered component from Screen 1 instead of recreating it. Run `node scripts/design-lock.mjs verify <project-dir>` to prove zero token drift and zero duplicate primitives.
+- **Screen 2..N (`STATUS: LOCKED` — Incremental additions):** Never drift from locked tokens/fonts in `.ui-design-lock.json`. Always run `node scripts/design-lock.mjs find <project-dir> <keyword>` (e.g. `calendar`, `scrubber`, `tabs`, `modal`) and **import/reuse** the registered component from Screen 1 instead of recreating it. Run `node scripts/design-lock.mjs verify <project-dir>` to prove zero token drift and zero duplicate primitives.
+- **Visual Redesign / Refactor (*"refactor/redesign the current UI"*):** Preserve business logic, state, and shortcuts, but intentionally replace the old visual DNA (layout, tokens, typography, window chrome), then re-lock via `node scripts/design-lock.mjs scan <project-dir> --name "<app>" --archetype "<paradigm>" --write`.
 
 ### 1.1 Layman-to-Studio Intent Translator (Non-Technical User Prompts)
-When a user asks simply for *"um sistema bonito e moderno"*, *"um painel limpo para minha empresa"*, or *"um app fácil de usar"*, **do not force dark military/cyber-terminal themes onto them and never ship generic Bootstrap/shadcn gray slop.**
-- **"Bonito, moderno, limpo, comercial" (Clinics, ERP, Finance, Retail, CRM, Scheduling):** Default to **Sunlit Daylight Studio (`node scripts/palette.mjs surfaces "#..." --light`)** or **Paper & Slate Luxe** — warm alabaster canvas (`oklch(96.5% 0.006 H)`), crisp white raised panels (`#ffffff`), subtle 1px tinted borders, `Plus Jakarta Sans` + `Instrument Serif` + `JetBrains Mono` (`tabular-nums`), and an interactive live workflow (inline quick-booking, instant search filter, segmented status switcher).
-- **"Rápido, técnico, para desenvolvedores ou estúdio de áudio/vídeo":** Use **Hyper-Productivity Monolith** or **Hardware Instrument** dark surfaces.
+When a user asks simply for *"a clean, modern system"*, *"a polished business dashboard"*, or *"an easy-to-use app"* (PT: *"um sistema bonito e moderno"*, *"um painel limpo para minha empresa"*, *"um app fácil de usar"*), **do not force dark military/cyber-terminal themes onto everyday apps and never ship generic Bootstrap/shadcn gray slop.**
+- **"Clean, modern, commercial" (Clinics, ERP, Finance, Retail, CRM, Scheduling — PT: *"Bonito, moderno, limpo, comercial"*):** Default to **Sunlit Daylight Studio (`node scripts/palette.mjs surfaces "#..." --light`)** or **Paper & Slate Luxe** — warm alabaster canvas (`oklch(96.5% 0.006 H)`), crisp white raised panels (`#ffffff`), subtle 1px tinted borders, `Plus Jakarta Sans` + `Instrument Serif` + `JetBrains Mono` (`tabular-nums`), and an interactive live workflow (inline quick-booking, instant search filter, segmented status switcher).
+- **"Fast, technical, for developers or audio/video studios" (PT: *"Rápido, técnico, para desenvolvedores ou estúdio de áudio/vídeo"*):** Use **Hyper-Productivity Monolith** or **Hardware Instrument** dark surfaces.
 
 ---
 
@@ -98,47 +99,8 @@ Read `history.md` before finalizing decisions. Do not repeat the same paradigm, 
 
 Desktop interfaces require distinct surface elevation without muddy drop-shadows.
 
-### 4.1 Surface Layering in OKLCH
-Build backgrounds using luminance steps in OKLCH, with subtle chromatic tinting (0.005–0.015 Chroma) derived from the app's domain hue:
-```css
-:root {
-  /* Dark Theme Surfaces */
-  --surface-canvas: oklch(14% 0.008 250);     /* Base workspace / canvas */
-  --surface-panel:  oklch(17% 0.010 250);     /* Sidebars, docked panels */
-  --surface-raised: oklch(21% 0.012 250);     /* Cards, dialogs, popovers */
-  --surface-overlay: oklch(26% 0.015 250);    /* Tooltips, command palettes */
-  --surface-sunken:  oklch(11% 0.006 250);    /* Input wells, code blocks, terminal */
-
-  /* Razor-sharp 1px Borders */
-  --border-subtle: oklch(24% 0.012 250);
-  --border-strong: oklch(34% 0.020 250);
-
-  /* Typography */
-  --text-primary:   oklch(96% 0.005 250);
-  --text-secondary: oklch(72% 0.015 250);
-  --text-tertiary:  oklch(48% 0.015 250);
-  --text-disabled:  oklch(32% 0.010 250);
-
-  /* High-Utility Accents (Use sparingly: 5% of UI max) */
-  --accent-primary: oklch(68% 0.22 145);      /* e.g., Vivid emerald or safety orange */
-  --accent-hover:   oklch(74% 0.20 145);
-  --accent-active:  oklch(62% 0.24 145);
-  
-  /* Telemetry / Status LEDs */
-  --led-online:  oklch(72% 0.22 142);
-  --led-warning: oklch(78% 0.18 75);
-  --led-error:   oklch(65% 0.24 25);
-}
-```
-
-### 4.2 Window Focus State
-When the window is blurred (user clicked another app), desaturate accents and dim border highlights:
-```css
-body.window-blurred {
-  --accent-primary: oklch(55% 0.03 250);
-  --border-strong: var(--border-subtle);
-}
-```
+### 4.1 Surface Layering & Window Focus State in OKLCH
+Build backgrounds using luminance steps in OKLCH (`--surface-canvas`, `--surface-panel`, `--surface-raised`, `--surface-overlay`, `--surface-sunken`) with subtle chromatic tinting (`0.005–0.015` Chroma), razor-sharp 1px borders (`--border-subtle`, `--border-strong`), and LED accents capped at 5% screen area. When the window blurs (`body.window-blurred`), desaturate `--accent-primary` and dim `--border-strong`. See [`examples/surfaces.css`](examples/surfaces.css).
 
 ### 4.3 Palette Tool (OKLCH + WCAG 2 + APCA + Surfaces)
 Use `scripts/palette.mjs` (zero-dependency) to auto-generate calibrated dark/light surface hierarchies, ramps, and verify WCAG 2 + APCA (`Lc`) contrast:
@@ -185,34 +147,7 @@ Desktop UI demands extreme typographic precision, optical sizing, and tabular al
 A desktop app must integrate seamlessly with OS window frames.
 
 ### 6.1 Custom Titlebar Anatomy (React/TSX)
-```tsx
-<header
-  className="h-10 w-full flex items-center justify-between px-3 select-none border-b border-border-subtle bg-surface-panel"
-  style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
->
-  {/* macOS Traffic Light Buffer (if frameless on macOS) */}
-  <div className="flex items-center gap-2 pl-16 non-mac:pl-0" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-    <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
-      <span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
-      Workspace / Project Alpha
-    </span>
-  </div>
-
-  {/* Integrated Quick Search / Command Pill */}
-  <button
-    className="h-7 px-3 flex items-center gap-2 text-xs rounded-md bg-surface-sunken border border-border-subtle text-text-tertiary hover:text-text-primary transition-colors"
-    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-  >
-    <span>Quick Search or Jump...</span>
-    <kbd className="text-[10px] bg-surface-panel px-1 py-0.5 rounded border border-border-subtle">⌘K</kbd>
-  </button>
-
-  {/* Window Status / Actions (No drag on clickable controls) */}
-  <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-    <button className="p-1 rounded hover:bg-surface-raised text-text-secondary" title="Split Pane (⌘\)">...</button>
-  </div>
-</header>
-```
+Place `WebkitAppRegion: 'drag'` on the top `<header>`, reserve macOS traffic-light padding (`pl-16 non-mac:pl-0`), and mark every interactive child (`button`, search trigger, window actions) with `WebkitAppRegion: 'no-drag'`. See [`examples/titlebar.tsx`](examples/titlebar.tsx).
 
 ### 6.2 The Three Golden Rules of `-webkit-app-region`
 1. Never put `drag` on interactive children (`button`, `input`, `a`, scrollbars).
@@ -234,102 +169,10 @@ A desktop app must integrate seamlessly with OS window frames.
 - `Tab` / `Shift + Tab`: Predictable, visible keyboard focus (`focus-visible:ring-1 focus-visible:ring-accent-primary`).
 - `Escape`: Clear selection, close modal/popover, return focus to canvas.
 
-Always guard single-key shortcuts so typing in inputs never triggers workspace actions:
-```tsx
-export function useDesktopKeymap(bindings: Record<string, (e: KeyboardEvent) => void>) {
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const inInput = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-      const mod = e.metaKey || e.ctrlKey;
-      const key = `${mod ? 'Mod+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key.toLowerCase()}`;
-      if (inInput && !mod && e.key !== 'Escape') return;
-      if (bindings[key]) {
-        e.preventDefault();
-        bindings[key](e);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bindings]);
-}
-```
+Always guard single-key shortcuts (`INPUT`, `TEXTAREA`, `SELECT`, `isContentEditable`) so typing never triggers workspace actions — see [`examples/use-desktop-keymap.ts`](examples/use-desktop-keymap.ts).
 
 ### 7.2 Numeric Scrubber Component (Pointer-Locked + Modifiers + Keyboard)
-```tsx
-import React, { useState, useRef } from 'react';
-
-export function NumberScrubber({
-  value,
-  onChange,
-  label,
-  step = 1,
-  min = -Infinity,
-  max = Infinity,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  label: string;
-  step?: number;
-  min?: number;
-  max?: number;
-}) {
-  const [isDragging, setIsDragging] = useState(false);
-  const valRef = useRef(value);
-  valRef.current = value;
-
-  const clamp = (n: number) => Math.min(max, Math.max(min, Number(n.toFixed(4))));
-
-  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-    let acc = valRef.current;
-    const el = e.currentTarget;
-    el.requestPointerLock?.();
-
-    const onMouseMove = (ev: MouseEvent) => {
-      const mult = ev.shiftKey ? 10 : ev.altKey ? 0.1 : 1;
-      acc = clamp(acc + ev.movementX * step * mult);
-      onChange(acc);
-    };
-
-    const onMouseUp = () => {
-      setIsDragging(false);
-      if (document.pointerLockElement === el) document.exitPointerLock?.();
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    e.preventDefault();
-    const mult = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
-    const dir = e.key === 'ArrowUp' ? 1 : -1;
-    onChange(clamp(valRef.current + dir * step * mult));
-  };
-
-  return (
-    <div
-      role="spinbutton"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuenow={value}
-      onMouseDown={onMouseDown}
-      onKeyDown={onKeyDown}
-      className={`flex items-center justify-between px-2 py-1 text-xs font-mono rounded bg-surface-sunken border cursor-ew-resize select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
-        isDragging ? 'border-accent-primary text-accent-primary' : 'border-border-subtle text-text-secondary'
-      }`}
-    >
-      <span className="text-text-tertiary">{label}</span>
-      <span className="tabular-nums font-semibold">{value}</span>
-    </div>
-  );
-}
-```
+Provide pointer-locked scrubbers with `Shift` (10x) / `Alt` (0.1x) precision plus `ArrowUp`/`ArrowDown` keyboard parity — see [`examples/number-scrubber.tsx`](examples/number-scrubber.tsx).
 
 ### 7.3 Instantaneous Spring Physics
 - Use springs with stiffness > 400 and damping > 30 (Motion / CSS transition: `cubic-bezier(0.16, 1, 0.3, 1)` for under 150ms).
@@ -341,19 +184,7 @@ export function NumberScrubber({
 
 Desktop apps stay open for days. They must never drain battery or peg CPU while idling.
 
-1. **Zero-CPU Idle Suspension & Focus Class Toggle:**
-   ```ts
-   useEffect(() => {
-     const onFocus = () => document.body.classList.remove('window-blurred');
-     const onBlur = () => document.body.classList.add('window-blurred');
-     window.addEventListener('focus', onFocus);
-     window.addEventListener('blur', onBlur);
-     return () => {
-       window.removeEventListener('focus', onFocus);
-       window.removeEventListener('blur', onBlur);
-     };
-   }, []);
-   ```
+1. **Zero-CPU Idle Suspension & Focus Class Toggle:** Wire `focus`/`blur` listeners to toggle `body.window-blurred` (`useWindowFocusClass()` in [`examples/use-desktop-keymap.ts`](examples/use-desktop-keymap.ts)) and pause non-visible timers.
 2. **Multi-Window / Floating Inspector Sync:** Use `BroadcastChannel('ag-workspace-sync')` so detached inspectors, floating HUDs, and the main window share state under 2ms without server roundtrips.
 3. **List Virtualization:** Any list exceeding 100 items (logs, transactions, files, contacts) must use windowing (`@tanstack/react-virtual` or custom light virtualizer).
 4. **No Blurring Over Heavy Content:** Avoid multiple overlapping elements with `backdrop-filter: blur()`. Use solid surface colors with alpha borders.

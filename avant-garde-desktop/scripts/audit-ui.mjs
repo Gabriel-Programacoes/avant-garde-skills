@@ -2,7 +2,7 @@
 // Computational UI & Anti-Slop Auditor for avant-garde skills.
 // Supports static source auditing (zero-dep) and live URL DOM auditing (via Playwright if installed).
 // Usage:
-//   node audit-ui.mjs <dir-or-file> [--mode web|desktop]
+//   node audit-ui.mjs <dir-or-file> [--mode web|desktop] [--theme auto|light] [--tokens <css-file>]
 //   node audit-ui.mjs <http://localhost:3000> [--mode web|desktop]
 //   node audit-ui.mjs test
 
@@ -10,9 +10,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { verifyProjectContinuity } from './design-lock.mjs';
 
-export function auditSource(content, filename = 'index.tsx', mode = 'web') {
+function countEqualGrids(content) {
+  let count = 0;
+  // Treat multiple responsive grid-cols-* classes inside a single class/className attribute as 1 grid.
+  const stripped = content.replace(
+    /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`|\{((?:[^{}]|\{[^}]*\})*)\})/g,
+    (full, q1, q2, q3, q4) => {
+      const val = q1 ?? q2 ?? q3 ?? q4 ?? '';
+      if (/\bgrid-cols-[34]\b/.test(val)) {
+        count++;
+        return '';
+      }
+      return full;
+    }
+  );
+  const bareTailwind = stripped.match(/\bgrid-cols-[34]\b/g) || [];
+  const cssRepeat = stripped.match(/grid-template-columns\s*:\s*repeat\(\s*[34]\s*,/g) || [];
+  return count + bareTailwind.length + cssRepeat.length;
+}
+
+export function auditSource(content, filename = 'index.tsx', mode = 'web', theme = 'auto', extraTokens = '') {
   const issues = [];
   const isTsx = /\.(tsx|jsx)$/.test(filename);
+  const isSingleScriptModule = filename !== 'combined.bundle' && /\.(tsx|jsx|ts|js)$/.test(filename);
 
   // 1. JSX attribute bug check
   if (isTsx && /\sclass=["']/.test(content)) {
@@ -24,9 +44,10 @@ export function auditSource(content, filename = 'index.tsx', mode = 'web') {
     issues.push({ severity: 'error', rule: 'anti-slop-gradient', msg: 'Generic AI purple/indigo Tailwind gradient detected.' });
   }
   // Ban AI "Pastel Pill / Badge Soup" (rounded-full / 999px lozenge tags for status, eyebrows, or metadata)
-  const pillBadgeClasses = /\.(eyebrow-pill|brand-tag|status-pill|grounding-pill|risk-badge|doc-badge)\b|\brounded-full\b[^>\n]*\b(bg-(?:emerald|green|red|amber|purple|blue|indigo|rose|orange)-(?:50|100|200|500\/10))\b/i.test(content);
+  const pillBadgeClasses = /\.(eyebrow-pill|brand-tag|status-pill|grounding-pill|risk-badge|doc-badge)\b|(?:class(?:Name)?=["'`][^"'`>]*\b(?:badge|tag|status|eyebrow|risk|category|metadata)\b[^"'`>]*\brounded-(?:full|lg)\b|class(?:Name)?=["'`][^"'`>]*\brounded-(?:full|lg)\b[^"'`>]*\b(?:badge|tag|status|eyebrow|risk|category|metadata)\b)/i.test(content);
+  const coloredPillLabels = [...content.matchAll(/<(?:span|small|label)\b[^>]*\bclass(?:Name)?=["'`]([^"'`>]*)/gi)].some(([, classes]) => /\brounded-full\b/.test(classes) && /\bbg-/.test(classes));
   const lozengeRadiusCount = (content.match(/border-radius:\s*9999?px/g) || []).length;
-  if (pillBadgeClasses || lozengeRadiusCount > 2) {
+  if (pillBadgeClasses || coloredPillLabels || lozengeRadiusCount > 2) {
     issues.push({
       severity: 'error',
       rule: 'anti-slop-pill-badge',
@@ -43,8 +64,26 @@ export function auditSource(content, filename = 'index.tsx', mode = 'web') {
       });
     }
   }
-  if (!/oklch\(/i.test(content)) {
-    issues.push({ severity: 'warn', rule: 'oklch-tokens', msg: 'No OKLCH color tokens detected in source.' });
+  if (!/oklch\(/i.test(`${content}\n${extraTokens}`)) {
+    issues.push({
+      severity: isSingleScriptModule ? 'warn' : 'error',
+      rule: 'oklch-tokens',
+      msg: isSingleScriptModule
+        ? 'No OKLCH color tokens detected in single component file (pass --tokens <css-file> if defined globally).'
+        : 'No OKLCH color tokens detected in source.',
+    });
+  }
+
+  const equalGrids = countEqualGrids(content);
+  if (filename !== 'combined.bundle' && equalGrids >= 2) {
+    issues.push({ severity: 'error', rule: 'saas-layout-monoculture', msg: `${equalGrids} equal three/four-column grids detected. Use a layout suited to the domain.` });
+  }
+  const darkBackgrounds = [...content.matchAll(/(?:\bbg-\[\s*['"]?|background(?:-color)?\s*:\s*)#([\da-f]{3}|[\da-f]{6})(?=[\]'"\s;/])/gi)];
+  if (theme === 'light' && darkBackgrounds.some(([, hex]) => {
+    const digits = hex.length === 3 ? [...hex].map((d) => d + d) : hex.match(/../g);
+    return digits.every((d) => parseInt(d, 16) < 64);
+  })) {
+    issues.push({ severity: 'error', rule: 'theme-polarity', msg: 'Dark hardcoded background conflicts with requested light theme. Use semantic surface tokens.' });
   }
 
   // 3. Living Motion & Micro-Interaction Law (Never ship a static PDF)
@@ -61,7 +100,7 @@ export function auditSource(content, filename = 'index.tsx', mode = 'web') {
   // 4. Mode-specific checks
   if (mode === 'web') {
     if (/(@keyframes|\.animate\(|gsap|ScrollTrigger|Lenis|motion\.)/.test(content) && !/prefers-reduced-motion/.test(content)) {
-      issues.push({ severity: 'warn', rule: 'reduced-motion', msg: 'Animations used without `prefers-reduced-motion` guard.' });
+      issues.push({ severity: 'error', rule: 'reduced-motion', msg: 'Animations used without `prefers-reduced-motion` guard.' });
     }
   } else if (mode === 'desktop') {
     if (!/app-region:\s*drag/.test(content)) {
@@ -169,61 +208,108 @@ function test() {
     </div>`;
   const cleanIssues = auditSource(goodDesktop, 'App.tsx', 'desktop');
   assert(cleanIssues.filter((i) => i.severity === 'error').length === 0, 'clean desktop passes error checks');
+
+  const rules = (source, theme, filename = 'Page.tsx', extraTokens = '') =>
+    auditSource(source, filename, 'web', theme, extraTokens).filter((i) => i.severity === 'error').map((i) => i.rule);
+  const allRules = (source, theme, filename = 'Page.tsx', extraTokens = '') =>
+    auditSource(source, filename, 'web', theme, extraTokens);
+
+  assert(rules('<span className="status rounded-full bg-[#c5a059]/10">Live</span>').includes('anti-slop-pill-badge'), 'detects arbitrary-color pill badge');
+  assert(rules('<span className="rounded-full bg-[#c5a059]/10">Live</span>').includes('anti-slop-pill-badge'), 'detects unlabeled colored pill');
+  assert(rules('<span className="rounded-lg bg-[#12161f] risk">High</span>').includes('anti-slop-pill-badge'), 'detects rounded-lg risk badge');
+  assert(!rules('<button className="rounded-full bg-[#c5a059]/10">Play</button>').includes('anti-slop-pill-badge'), 'allows round action button');
+
+  const singleFileOklch = allRules('<div className="hover:opacity-50 @keyframes"></div>', 'auto', 'Page.tsx');
+  assert(singleFileOklch.some((i) => i.rule === 'oklch-tokens' && i.severity === 'warn'), 'single .tsx without OKLCH emits warn');
+  assert(rules('<div className="hover:opacity-50 @keyframes"></div>', 'auto', 'combined.bundle').includes('oklch-tokens'), 'bundle without OKLCH blocks');
+  assert(rules('.box { color: #000; }', 'auto', 'styles.css').includes('oklch-tokens'), 'css file without OKLCH blocks');
+  assert(!allRules('<div className="hover:opacity-50 @keyframes"></div>', 'auto', 'Page.tsx', ':root { --paper: oklch(97% 0.01 80); }').some((i) => i.rule === 'oklch-tokens'), 'external --tokens satisfies OKLCH check');
+
+  assert(rules('<div className="hover:opacity-50 @keyframes" style={{ color: "oklch(90% 0.1 40)" }} />').includes('reduced-motion'), 'missing reduced-motion blocks');
+  assert(rules('grid-cols-3 grid-cols-4').includes('saas-layout-monoculture'), 'repeated equal grids block');
+  assert(!rules('grid-cols-3').includes('saas-layout-monoculture'), 'single equal grid allowed');
+  assert(!rules('<div className="grid md:grid-cols-3 lg:grid-cols-4" />').includes('saas-layout-monoculture'), 'responsive breakpoints on same element count as 1 grid');
+  assert(rules('<div className="grid-cols-3" /><div className="grid-cols-4" />').includes('saas-layout-monoculture'), 'two separate equal-grid elements block');
+
+  assert(rules('bg-[#080a0f]', 'light').includes('theme-polarity'), 'dark background blocks in light theme');
+  assert(rules('bg-[#12161f]', 'light').includes('theme-polarity'), 'arbitrary dark background blocks in light theme');
+  assert(!rules('color: #0a0a0a', 'light').includes('theme-polarity'), 'dark text allowed in light theme');
   console.log('All audit-ui checks passed.');
 }
 
-const args = process.argv.slice(2);
-if (args[0] === 'test') {
-  test();
-  process.exit(0);
-}
-
-const modeIdx = args.indexOf('--mode');
-const mode = modeIdx !== -1 && args[modeIdx + 1] ? args[modeIdx + 1].toLowerCase() : 'web';
-const target = args.find((a, i) => !a.startsWith('--') && (modeIdx === -1 || i !== modeIdx + 1));
-
-if (!target) {
-  console.log('Usage: node audit-ui.mjs <dir|file|url> [--mode web|desktop] | test');
-  process.exit(0);
-}
-
-(async () => {
-  try {
-    let issues = [];
-    if (/^https?:\/\//.test(target)) {
-      issues = await auditUrl(target, mode);
-    } else {
-      const files = collectFiles(target);
-      const combined = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-      issues = auditSource(combined, 'combined.bundle', mode);
-      for (const f of files) {
-        for (const issue of auditSource(fs.readFileSync(f, 'utf8'), f, mode)) {
-          if (issue.rule === 'jsx-class-attr') issues.push({ ...issue, msg: `${path.basename(f)}: ${issue.msg}` });
-        }
-      }
-      // If a .ui-design-lock.json contract exists in the target directory, enforce multi-screen continuity & component reuse
-      if (fs.existsSync(target) && fs.statSync(target).isDirectory() && fs.existsSync(path.join(target, '.ui-design-lock.json'))) {
-        const lockCheck = verifyProjectContinuity(target);
-        for (const li of lockCheck.issues) {
-          issues.push({
-            severity: li.severity.toLowerCase(),
-            rule: li.rule,
-            msg: `${li.file ? li.file + ': ' : ''}${li.message}`,
-          });
-        }
-      }
-      // Deduplicate by rule+msg
-      issues = [...new Map(issues.map((i) => [`${i.rule}:${i.msg}`, i])).values()];
-    }
-
-    if (issues.length === 0) {
-      console.log(`PASS (${mode} mode): 0 issues found.`);
-    } else {
-      for (const i of issues) console.log(`[${i.severity.toUpperCase()}] (${i.rule}) ${i.msg}`);
-      if (issues.some((i) => i.severity === 'error')) process.exit(1);
-    }
-  } catch (e) {
-    console.error(e.message);
-    process.exit(1);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+if (isMain) {
+  const args = process.argv.slice(2);
+  if (args[0] === 'test') {
+    test();
+    process.exit(0);
   }
-})();
+
+  const modeIdx = args.indexOf('--mode');
+  const mode = modeIdx !== -1 && args[modeIdx + 1] ? args[modeIdx + 1].toLowerCase() : 'web';
+  const themeIdx = args.indexOf('--theme');
+  const theme = themeIdx !== -1 && args[themeIdx + 1] ? args[themeIdx + 1].toLowerCase() : 'auto';
+  const tokensIdx = args.indexOf('--tokens');
+  const tokensPath = tokensIdx !== -1 && args[tokensIdx + 1] ? args[tokensIdx + 1] : null;
+  const target = args.find(
+    (a, i) =>
+      !a.startsWith('--') &&
+      (modeIdx === -1 || i !== modeIdx + 1) &&
+      (themeIdx === -1 || i !== themeIdx + 1) &&
+      (tokensIdx === -1 || i !== tokensIdx + 1)
+  );
+
+  if (!target) {
+    console.log('Usage: node audit-ui.mjs <dir|file|url> [--mode web|desktop] [--theme auto|light] [--tokens <css-file>] | test');
+    process.exit(0);
+  }
+
+  (async () => {
+    try {
+      let issues = [];
+      if (/^https?:\/\//.test(target)) {
+        issues = await auditUrl(target, mode);
+      } else {
+        const extraTokens = tokensPath && fs.existsSync(tokensPath) ? fs.readFileSync(tokensPath, 'utf8') : '';
+        const stat = fs.statSync(target);
+        if (stat.isFile()) {
+          issues = auditSource(fs.readFileSync(target, 'utf8'), target, mode, theme, extraTokens);
+        } else {
+          const files = collectFiles(target);
+          const combined = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+          issues = auditSource(combined, 'combined.bundle', mode, theme, extraTokens);
+          for (const f of files) {
+            for (const issue of auditSource(fs.readFileSync(f, 'utf8'), f, mode, theme, extraTokens)) {
+              if (['jsx-class-attr', 'saas-layout-monoculture'].includes(issue.rule)) {
+                issues.push({ ...issue, msg: `${path.basename(f)}: ${issue.msg}` });
+              }
+            }
+          }
+          // If a .ui-design-lock.json contract exists in the target directory, enforce multi-screen continuity & component reuse
+          if (fs.existsSync(path.join(target, '.ui-design-lock.json'))) {
+            const lockCheck = verifyProjectContinuity(target);
+            for (const li of lockCheck.issues) {
+              issues.push({
+                severity: li.severity.toLowerCase(),
+                rule: li.rule,
+                msg: `${li.file ? li.file + ': ' : ''}${li.message}`,
+              });
+            }
+          }
+        }
+        // Deduplicate by rule+msg
+        issues = [...new Map(issues.map((i) => [`${i.rule}:${i.msg}`, i])).values()];
+      }
+
+      if (issues.length === 0) {
+        console.log(`PASS (${mode} mode): 0 issues found.`);
+      } else {
+        for (const i of issues) console.log(`[${i.severity.toUpperCase()}] (${i.rule}) ${i.msg}`);
+        if (issues.some((i) => i.severity === 'error')) process.exit(1);
+      }
+    } catch (e) {
+      console.error(e.message);
+      process.exit(1);
+    }
+  })();
+}

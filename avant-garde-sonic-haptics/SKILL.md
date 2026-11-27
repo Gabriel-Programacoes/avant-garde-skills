@@ -15,10 +15,10 @@ Extract from user request. Ask only what is blocking; otherwise expand autonomou
 |-------|------------------|----------------------------|
 | Acoustic Material (Mechanical Relay, Ceramic/Wood Tap, Rotary Detent, Harmonic Glass, Tape Foley) | Use it | Match visual polarity: **Warm Ceramic/Wood** for daylight apps, **Mechanical Relay/Detent** for desktop/hardware tools |
 | Haptic Coupling (`navigator.vibrate` + visual spring recoil) | Use it | Always pair audio transients with sub-15ms visual spring compression + optional `navigator.vibrate` |
-| User Control (Mute toggle, dB trim, reduced-motion/sound respect) | Use it | Mandatory persistent **SOM [ON/OFF]** ledger control + lazy `AudioContext` unlock |
+| User Control (Mute toggle, dB trim, reduced-motion/sound respect) | Use it | Mandatory persistent **AUDIO [ON/OFF]** ledger control + lazy `AudioContext` unlock |
 
 ### 1.1 Layman-to-Studio Sonic Translator
-When a user asks simply for *"coloque som nos botões"*, *"efeitos sonoros modernos"*, or *"feedback tátil no app"*:
+When a user asks simply for *"add sound to buttons"*, *"modern sound effects"*, or *"tactile app feedback"* (PT: *"coloque som nos botões"*, *"efeitos sonoros modernos"*, *"feedback tátil no app"*):
 - **Never use harsh 1980s arcade `440Hz` raw square-wave beeps, and never load external `.mp3` files that lag on first click.**
 - Automatically synthesize **Physical Acoustic Materials** using filtered noise bursts (`BiquadFilterNode`) + pitch-enveloped sine/triangle body transients (`8ms–65ms` duration, `-18dBFS` subtle mix level) so interactions feel like touching real anodized aluminum, ceramic, or mechanical switches.
 
@@ -34,7 +34,7 @@ Always run `node scripts/design-lock.mjs status <project-dir>` before starting:
 Never ship these amateur audio/UI mistakes:
 1. **No un-ramped oscillator starts/stops (`missing-envelope-ramp`):** Calling `osc.start()` or `osc.stop()` without ramping `GainNode.gain` via `exponentialRampToValueAtTime(0.0001, t + duration)` produces nasty digital speaker pops.
 2. **No external `.mp3`/`.wav` files for UI micro-interactions (`raw-audio-asset-bloat`):** Synthesize all clicks, detents, switches, and confirmation chords procedurally in Web Audio API.
-3. **No un-muted autoplay (`missing-mute-control`):** Always unlock `AudioContext` lazily on the first user gesture and provide an explicit, keyboard-accessible `SOM [ON/OFF]` control in the header/statusbar.
+3. **No un-muted autoplay (`missing-mute-control`):** Always unlock `AudioContext` lazily on the first user gesture and provide an explicit, keyboard-accessible `AUDIO [ON/OFF]` control in the header/statusbar.
 4. **No AI "Pill / Badge Bubble Soup" (`anti-slop-pill-badge`):** Never wrap Hz, dB, ms, or status labels inside pastel `border-radius: 999px` (`rounded-full`) capsules ("balõezinhos"). Use **naked monospace ledger columns**, `1px` hairline dividers, and `6px` geometric square indicators (`■`).
 5. **No static/dead screens (`static-dead-ui`):** Every sonic trigger must have a synchronized visual counterpart (spring button depression, real-time ADSR/waveform oscilloscope trace, or frequency meter) with `@media (prefers-reduced-motion: reduce)` guards.
 
@@ -154,4 +154,4 @@ export class SonicSynthEngine {
    node scripts/audit-sonic.mjs ./src
    node scripts/design-lock.mjs verify ./src
    ```
-2. Capture desktop (`1440x900`) and mobile (`390x844`) screenshots via Playwright (`--channel=msedge`), inspect visually with `read_file`, and log in `history.md`.
+2. Capture desktop (`1440x900`) and mobile (`390x844`) screenshots via Playwright, inspect visually with `read_file`, and log in `history.md`.

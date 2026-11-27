@@ -1,6 +1,6 @@
 {
   "name": "avant-garde-skills",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Studio-grade UI/UX intelligence suite for AI coding agents (Gemini, Claude, Codex, AGY). Replaces generic AI slop with award-level frontend craft, APCA contrast, WebGL shaders, procedural acoustics, and multi-screen design lock.",
   "type": "module",
   "bin": {
@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node ./bin/cli.mjs",
     "sync": "node ./sync-agents.mjs",
-    "test": "node avant-garde-frontend/scripts/palette.mjs test && node avant-garde-frontend/scripts/constraints.mjs test && node avant-garde-frontend/scripts/design-lock.mjs test && node avant-garde-frontend/scripts/audit-ui.mjs test && node avant-garde-motion-shaders/scripts/audit-shaders.mjs test && node avant-garde-data-viz/scripts/audit-dataviz.mjs test && node avant-garde-mobile-tactile/scripts/audit-mobile.mjs test && node avant-garde-ai-ux/scripts/audit-ai-ux.mjs test && node avant-garde-sonic-haptics/scripts/audit-sonic.mjs test"
+    "sync:scripts": "node ./scripts/check-sync.mjs --write",
+    "test": "node scripts/check-sync.mjs && node sync-agents.mjs test && node bin/cli.mjs test && node avant-garde-frontend/scripts/palette.mjs test && node avant-garde-frontend/scripts/design-lock.mjs test && node avant-garde-frontend/scripts/constraints.mjs test && node avant-garde-desktop/scripts/desktop-constraints.mjs test && node avant-garde-motion-shaders/scripts/shader-constraints.mjs test && node avant-garde-data-viz/scripts/dataviz-constraints.mjs test && node avant-garde-mobile-tactile/scripts/mobile-constraints.mjs test && node avant-garde-ai-ux/scripts/ai-ux-constraints.mjs test && node avant-garde-sonic-haptics/scripts/sonic-constraints.mjs test && node avant-garde-frontend/scripts/audit-ui.mjs test && node avant-garde-desktop/scripts/audit-ui.mjs test && node avant-garde-motion-shaders/scripts/audit-shaders.mjs test && node avant-garde-data-viz/scripts/audit-dataviz.mjs test && node avant-garde-mobile-tactile/scripts/audit-mobile.mjs test && node avant-garde-ai-ux/scripts/audit-ai-ux.mjs test && node avant-garde-sonic-haptics/scripts/audit-sonic.mjs test"
   },
   "keywords": [
     "ai-skills",
@@ -55,6 +56,7 @@
     "avant-garde-sonic-haptics",
     "sync-agents.mjs",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ]
 }

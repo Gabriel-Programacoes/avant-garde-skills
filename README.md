@@ -4,10 +4,11 @@
   <img src="assets/avant-garde-banner.png" alt="Avant-Garde Skills Suite" width="100%" />
 </p>
 
+[![Version: 1.1.0](https://img.shields.io/badge/Version-1.1.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Skills: 7](https://img.shields.io/badge/Skills-7%20Active-emerald)](package.json)
 [![Auditors: Zero--Dep](https://img.shields.io/badge/Auditors-Zero--Dependency-orange)](package.json)
-[![Tests: Passing](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)](package.json)
+[![Tests: Passing](https://img.shields.io/badge/Tests-19%20Checks%20Passing-brightgreen)](package.json)
 
 > **The Studio-Grade UI/UX Intelligence Suite for AI Coding Agents.**  
 > Compatible with **Google Gemini CLI / Antigravity (AGY)**, **Claude Code**, **OpenAI Agents**, and **Codex**.
@@ -18,11 +19,14 @@ Replaces generic "AI slop" — purple/indigo gradients, floating pastel pill bad
 
 ## ⚡ Quick Start (Instant Installation via `npx`)
 
-Install all 7 skills directly into your detected agent directories (`~/.gemini/skills`, `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`) with a single command:
+Install all 7 skills into detected agent directories (`~/.gemini/skills`, `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`) with a single command — never creates unused agent folders, and preserves your existing `history.md` logs on updates:
 
 ```bash
-# Direct run via npm package
+# Direct run via npm package (detected agents only)
 npx avant-garde-skills
+
+# Or force initialization across all 4 supported agent directories
+npx avant-garde-skills install --all-agents
 
 # Or run directly from GitHub without installing anything
 npx github:Gabriel-Programacoes/avant-garde-skills
@@ -46,12 +50,14 @@ npx avant-garde-skills list
 
 How you prompt the agent determines the creative archetype and domain precision:
 
-### 1. Default Mode vs. `--wild` Mode
+### 1. Editorial Bold (Default) vs. `--wild` Mode
 
 | Mode | Intended Domain | Creative Character | Prompt Trigger |
 |---|---|---|---|
-| **Studio Craft (Default)** | Commercial SaaS, FinTech, E-Commerce, Clinics, High-End Portfolios | Usability-safe, sunlit travertine or obsidian slate, APCA contrast, asymmetric bento layouts, live interactive simulators. | *"Make a modern, clean, and beautiful interface for my clinic."* |
+| **Editorial Bold (Default)** | Commercial SaaS, FinTech, E-Commerce, Clinics, Studios, Portfolios | Domain-diverse, high-contrast, usability-safe studio craft (Editorial Swiss, Sunlit Daylight, Obsidian Precision, or Refractive Atelier). Executes vague/action prompts directly via Concept B with 1 mandatory Signature Moment and an interactive above-the-fold utility. | *"Refactor the current interface to a modern, beautiful frontend."* |
 | **`--wild` Mode** | Art direction, luxury fashion, music drops, manifestos, Awwwards experiments | Convention-breaking: horizontal sideways scroll, single fixed physical canvas (ticket, dossier, camera), vertical/rotated type, monochrome revealed by interaction. | Add `--wild` to your prompt: *"Create an experimental fashion portfolio (--wild mode)."* |
+
+> **Incremental vs. Visual Redesign Mode:** Asking to *"add Screen 2"* or *"add a modal"* enters **Incremental Mode** (strictly locks tokens and reuses components from `.ui-design-lock.json`). Asking to *"refactor the current UI"* or *"redesign this interface"* enters **Visual Redesign Mode** — preserving business logic and routes while intentionally replacing layout, palette, typography, and re-locking the new DNA.
 
 ### 2. Targeting Specific Skills Exclusively
 
@@ -140,16 +146,17 @@ Forces the agent to autonomously select an authentic structural archetype:
 
 ### 2. The Layman-to-Studio Intent Translator
 Non-technical users typically do not speak frontend jargon like *"refractive optical acrylic"* or *"APCA Lc 98.8 contrast"*. When a user asks:
-> *"Make a clean, beautiful, and modern interface for my system"*
+> *"Refactor the current interface to a clean, modern frontend"*
 
-The skill **never** punishes the user with generic purple AI templates or harsh, dark brutalism. It autonomously maps layperson words to studio archetypes:
-- **"Clean, beautiful, modern"** → Sunlit Architectural Daylight, warm travertine alabaster, `Instrument Serif` + `Plus Jakarta Sans`, asymmetric bento layout, interactive hero simulator.
+The skill **never** punishes the user with generic purple AI templates, passive legacy-CSS tweaks, or one repetitive beige clone. It autonomously routes by domain + `history.md` and declares 1 Signature Moment:
+- **"Clean, beautiful, modern / Designs of the moment"** → Selects between **Editorial Swiss High-Contrast**, **Sunlit Architectural Daylight**, **Obsidian Precision Studio**, or **Refractive Tactile Atelier** with asymmetric layout, expressive typography pairing, and a live above-the-fold interactive simulator.
+- **"Outside the box / Bold / Memorable"** → Executes **Concept B (Unexpected, Usable)** with domain-filtered constraints (`constraints.mjs 2 --domain <domain>`), dramatic type contrast, and an interactive signature artifact.
 - **"Elegant and sophisticated"** → Editorial Atelier / Quiet Luxury, hairline 1px borders, deep espresso or creamy limestone, generous negative space.
 - **"Fast / practical productivity software"** → Linear/Cron/Stripe-style productivity monolith, `tabular-nums` readouts, instant keyboard navigation.
 
 ### 3. Multi-Screen Continuity & Component Registry (`design-lock.mjs`)
 Solves the #1 failure mode of LLM coding in multi-page applications: **Design Drift** and **Component Amnesia**.
-- **Screen 1:** Automatically extracts reusable primitives (`Calendar`, `NavPill`, `SegmentedSwitch`, `Modal`, `Scrubber`) into `components/ui/<Name>.tsx` and locks the design contract in `.ui-design-lock.json`.
+- **Screen 1:** Automatically extracts reusable primitives (`Calendar`, `NavSegment`, `SegmentedSwitch`, `Modal`, `Scrubber`) into `components/ui/<Name>.tsx` and locks the design contract in `.ui-design-lock.json`.
 - **Screen 2..N:** Locks 100% of the CSS tokens, fonts, and radii from Screen 1. When the user asks for a calendar on Screen 20, the agent queries `design-lock.mjs find <dir> calendar` and imports the existing component rather than creating a duplicate.
 - **Auditor Verification:** Automatically fails any screen with `token-drift` or `duplicate-primitive`.
 
@@ -164,6 +171,14 @@ Enforced automatically by `audit-ui.mjs`, `audit-ai-ux.mjs`, and `audit-sonic.mj
 ## 📸 Benchmark Visual Gallery
 
 Every skill in the suite is backed by runnable, audited benchmark implementations in `evals/`:
+
+### v1.1.0 Layman Prompt Refactor & Redesign Mode (`avant-garde-frontend`)
+*VECTRA FREIGHT — Generated from a vague redesign prompt ("Refactor the current UI to a modern frontend"), audited with 0 issues (`--mode web --theme light`):*  
+![VECTRA FREIGHT Dispatch Workbench](evals/shot-v2-dumb-prompt-desktop.png)
+
+### v1.1.0 Editorial Bold Studio & Procedural Audio (`avant-garde-frontend` + `avant-garde-sonic-haptics`)
+*KINETIK ACOUSTICS — Asymmetric split-stage archive & live Web Audio RT60 impulse chamber, audited across both `--mode web` and `--mode sonic`:*  
+![KINETIK ACOUSTICS Split-Stage Studio](evals/shot-v2-editorial-bold-desktop.png)
 
 ### Sunlit Architectural Daylight & Reusable Calendar (`avant-garde-frontend`)
 *Evaluated on Lumina Atelier Dermatology (Screen 1 → Screen 2 continuity)*  
@@ -201,14 +216,22 @@ Every skill in the suite is backed by runnable, audited benchmark implementation
 
 The suite includes zero-dependency CLI tools for testing, auditing, and color science:
 
-### 1. Anti-Slop & Living Motion Auditor
-Audit any project directory or live localhost URL:
+### 1. Anti-Slop & Domain Auditors
+Audit any project directory, single component file, or live localhost URL across all 7 domain modes (`web`, `desktop`, `ai-ux`, `sonic`, `shaders`, `dataviz`, `mobile`):
 ```bash
-# Web applications (checks for OKLCH, anti-slop gradients, living motion, no pill badges):
+# Web applications (OKLCH, anti-slop gradients, living motion, zero pill-badge soup):
 npx avant-garde-skills audit ./src --mode web
 
-# Desktop software (enforces draggable titlebar regions, pointer lock, keymaps):
+# Light-theme editorial / SaaS check with external OKLCH token stylesheet:
+npx avant-garde-skills audit ./src/Page.tsx --mode web --theme light --tokens ./src/globals.css
+
+# Domain-specialized modes:
 npx avant-garde-skills audit ./src --mode desktop
+npx avant-garde-skills audit ./src --mode ai-ux
+npx avant-garde-skills audit ./src --mode sonic
+npx avant-garde-skills audit ./src --mode shaders
+npx avant-garde-skills audit ./src --mode dataviz
+npx avant-garde-skills audit ./src --mode mobile
 ```
 
 ### 2. Multi-Screen Design Lock (`design-lock`)
@@ -228,10 +251,10 @@ npx avant-garde-skills lock verify ./src
 ```
 
 ### 3. Creative Constraints & Archetype Drawer
-Draw creative rules to break out of design blocks:
+Draw creative rules filtered by domain to break out of design blocks:
 ```bash
-# Default studio craft mode (safe, commercial, high-beauty):
-node avant-garde-frontend/scripts/constraints.mjs 2
+# Editorial Bold default (domain-specific, contemporary, usability-safe):
+node avant-garde-frontend/scripts/constraints.mjs 2 --domain saas   # saas|ecommerce|editorial|portfolio|wellness
 
 # Wild mode (experimental, convention-breaking art direction):
 node avant-garde-frontend/scripts/constraints.mjs 2 --wild

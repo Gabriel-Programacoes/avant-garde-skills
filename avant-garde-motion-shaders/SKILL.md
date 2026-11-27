@@ -69,263 +69,32 @@ Never ship these amateur motion or WebGL failure modes:
 
 ---
 
-## 4. Production WebGL2 Runner (Zero-Dependency, Leak-Free)
+## 4. Production WebGL2 Runner (`examples/shader-stage.tsx`)
 
-Use this battle-tested WebGL2 quad runner. It handles DPR clamping, resize observation, exponential pointer damping, off-screen suspension, and reduced-motion automatically:
+Use [`examples/shader-stage.tsx`](examples/shader-stage.tsx) as the zero-dependency WebGL2 full-screen triangle runner. It handles:
+- `#version 300 es` vertex shader (`a_pos` fullscreen triangle -> `v_uv`), program linking, and full cleanup (`cancelAnimationFrame`, `ResizeObserver`, `IntersectionObserver`, `gl.delete*`).
+- `dpr` capped at `2` (`Math.min(window.devicePixelRatio || 1, 2)`).
+- Exponentially damped `u_pointer` + smoothed `u_velocity`.
+- Auto-pause when off-screen (`IntersectionObserver`) or hidden (`document.hidden`), plus static frame lock when `prefers-reduced-motion: reduce` (`u_reduced = 1.0`).
 
-```tsx
-import React, { useEffect, useRef } from 'react';
-
-const VERTEX_SHADER = `#version 300 es
-in vec2 a_pos;
-out vec2 v_uv;
-void main() {
-  v_uv = a_pos * 0.5 + 0.5;
-  gl_Position = vec4(a_pos, 0.0, 1.0);
-}`;
-
-export function ShaderStage({
-  fragmentSource,
-  className = 'w-full h-full block',
-}: {
-  fragmentSource: string;
-  className?: string;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'high-performance' });
-    if (!gl) return;
-
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type)!;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        console.error(gl.getShaderInfoLog(sh));
-      }
-      return sh;
-    };
-
-    const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compile(gl.FRAGMENT_SHADER, fragmentSource);
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const locPos = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(locPos);
-    gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
-
-    const uRes = gl.getUniformLocation(prog, 'u_resolution');
-    const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uPointer = gl.getUniformLocation(prog, 'u_pointer');
-    const uVelocity = gl.getUniformLocation(prog, 'u_velocity');
-    const uReduced = gl.getUniformLocation(prog, 'u_reduced');
-
-    let rafId = 0;
-    let isVisible = true;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1.0 : 0.0;
-    const targetPtr = { x: 0.5, y: 0.5 };
-    const curPtr = { x: 0.5, y: 0.5 };
-    let vel = 0;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        gl.viewport(0, 0, w, h);
-      }
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-    });
-    io.observe(canvas);
-
-    const onPointerMove = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      targetPtr.x = (e.clientX - r.left) / Math.max(1, r.width);
-      targetPtr.y = 1.0 - (e.clientY - r.top) / Math.max(1, r.height);
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-    let lastTime = performance.now();
-    const render = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTime) * 0.001);
-      lastTime = now;
-
-      if (isVisible && !document.hidden) {
-        const k = 1.0 - Math.exp(-10.0 * dt);
-        const dx = targetPtr.x - curPtr.x;
-        const dy = targetPtr.y - curPtr.y;
-        curPtr.x += dx * k;
-        curPtr.y += dy * k;
-        vel = vel * 0.9 + Math.hypot(dx, dy) * 8.0 * 0.1;
-
-        gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uTime, reduced ? 12.4 : now * 0.001);
-        gl.uniform2f(uPointer, curPtr.x, curPtr.y);
-        gl.uniform1f(uVelocity, reduced ? 0.0 : vel);
-        gl.uniform1f(uReduced, reduced);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
-      if (!reduced) rafId = requestAnimationFrame(render);
-    };
-    rafId = requestAnimationFrame(render);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      ro.disconnect();
-      io.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      gl.deleteProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      gl.deleteBuffer(buf);
-    };
-  }, [fragmentSource]);
-
-  return <canvas ref={canvasRef} className={className} />;
-}
-```
+Standard uniform contract: `u_resolution` (`vec2`), `u_time` (`float`), `u_pointer` (`vec2`), `u_velocity` (`float`), `u_reduced` (`float`).
 
 ---
 
-## 5. Modular GLSL Toolkit (WebGL2 `#version 300 es`)
+## 5. Modular GLSL Toolkit (`examples/glsl-toolkit.glsl`)
 
-Compose fragment shaders from these verified building blocks:
-
-```glsl
-#version 300 es
-precision highp float;
-
-in vec2 v_uv;
-out vec4 fragColor;
-
-uniform vec2 u_resolution;
-uniform float u_time;
-uniform vec2 u_pointer;
-uniform float u_velocity;
-uniform float u_reduced;
-
-// 1. Aspect-Corrected Centered Coordinates (-0.5..0.5 on shortest axis)
-vec2 aspectUv(vec2 uv, vec2 res) {
-  return (uv - 0.5) * vec2(res.x / min(res.x, res.y), res.y / min(res.x, res.y));
-}
-
-// 2. OKLCH to linear/gamma sRGB directly inside GLSL
-vec3 oklch2rgb(float L, float C, float H_deg) {
-  float h = radians(H_deg);
-  float a = C * cos(h);
-  float b = C * sin(h);
-  float l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-  float m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  float s_ = L - 0.0894841775 * a - 1.2914855480 * b;
-  float l = l_ * l_ * l_;
-  float m = m_ * m_ * m_;
-  float s = s_ * s_ * s_;
-  vec3 lin = vec3(
-    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-  );
-  return pow(clamp(lin, 0.0, 1.0), vec3(1.0 / 2.2));
-}
-
-// 3. Fast 2D Value Noise & 4-Octave FBM for Domain Warping
-float hash21(vec2 p) {
-  p = fract(p * vec2(234.34, 435.345));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
-    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float amp = 0.5;
-  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-  for (int i = 0; i < 4; i++) {
-    v += amp * noise(p);
-    p = rot * p * 2.02 + vec2(1.7, 9.2);
-    amp *= 0.5;
-  }
-  return v;
-}
-
-// 4. Smooth Minimum for Raymarched / 2D SDF Blending
-float smin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
-}
-
-// 5. 4x4 Ordered Bayer Dithering Matrix (Crisp Tactile Quantization)
-float bayer4x4(vec2 fragCoord) {
-  ivec2 p = ivec2(mod(fragCoord, 4.0));
-  int idx = p.y * 4 + p.x;
-  int m[16] = int[16](
-     0,  8,  2, 10,
-    12,  4, 14,  6,
-     3, 11,  1,  9,
-    15,  7, 13,  5
-  );
-  return (float(m[idx]) + 0.5) / 16.0;
-}
-```
+Compose fragment shaders (`#version 300 es`) from the verified helpers in [`examples/glsl-toolkit.glsl`](examples/glsl-toolkit.glsl):
+- `aspectUv(uv, res)` — aspect-corrected centered coordinates (`-0.5..0.5` on shortest axis).
+- `oklch2rgb(L, C, H_deg)` — OKLCH-to-sRGB conversion inside GLSL so canvas colors match CSS tokens.
+- `hash21(p)`, `noise(p)`, `fbm(p)` — 4-octave FBM for liquid domain warping.
+- `smin(a, b, k)` — smooth minimum for raymarched / 2D SDF blending.
+- `bayer4x4(fragCoord)` — 4x4 ordered Bayer threshold matrix for tactile quantization.
 
 ---
 
-## 6. Tactile Spring & Scroll Choreography Recipes
+## 6. Tactile Spring & Scroll Choreography (`examples/spring-2d.ts`)
 
-### 6.1 Frame-Rate Independent Spring Solver (Hooke + Damping)
-Use for magnetic buttons, cursor followers, and draggable physics elements without external heavy physics engines:
-```ts
-export class Spring2D {
-  x: number; y: number; vx = 0; vy = 0;
-  constructor(x = 0, y = 0, public stiffness = 280, public damping = 22) {
-    this.x = x; this.y = y;
-  }
-  step(targetX: number, targetY: number, dt: number) {
-    const safeDt = Math.min(dt, 0.033);
-    const ax = -this.stiffness * (this.x - targetX) - this.damping * this.vx;
-    const ay = -this.stiffness * (this.y - targetY) - this.damping * this.vy;
-    this.vx += ax * safeDt;
-    this.vy += ay * safeDt;
-    this.x += this.vx * safeDt;
-    this.y += this.vy * safeDt;
-  }
-}
-```
-
-### 6.2 Scroll-Velocity Skew & Variable Font Stretch
-Map scroll velocity to subtle typographic tension (clamped to `[-6deg, 6deg]` so text stays legible):
-```ts
-const skewDeg = Math.max(-6, Math.min(6, scrollVelocity * 0.08));
-element.style.transform = `translate3d(0,0,0) skewY(${skewDeg.toFixed(2)}deg)`;
-```
+Use [`examples/spring-2d.ts`](examples/spring-2d.ts) for magnetic buttons, damped cursor physics (`Spring2D`, `safeDt` clamped at `0.033s`), and velocity-reactive typography skew (`applyScrollSkew`, clamped to `[-6deg, 6deg]`).
 
 ---
 

@@ -1,0 +1,18 @@
+:root {
+  --paper: oklch(97% 0.01 85); /* #f8f5ee */
+  --ink: oklch(18% 0.02 85); /* #161107 — 17.3:1 on paper */
+  --dominant: oklch(62% 0.21 28); /* #ea3d35 — 3.7:1 on paper: large text/UI only */
+  --accent: oklch(70% 0.11 200); /* #2bb3b9 */
+  --signal: oklch(88% 0.2 120); /* #c8e928 */
+  --bridge: color-mix(in oklch, var(--dominant) 50%, var(--accent));
+}
+
+/* Tailwind v4 exposure */
+@import "tailwindcss";
+@theme {
+  --color-paper: oklch(97% 0.01 85);
+  --color-ink: oklch(18% 0.02 85);
+  --color-dominant: oklch(62% 0.21 28);
+  --font-display: "Your Display", serif;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}

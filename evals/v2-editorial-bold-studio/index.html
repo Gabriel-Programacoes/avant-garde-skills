@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<!-- Asymmetric Split-Stage Archive | Architectural acoustic measurement bench | Obsidian precision + interactive impulse chamber | Live RT60 room-response synthesizer & material absorption scrubber -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KINETIK ACOUSTICS // Zürich · São Paulo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: oklch(13.5% 0.01 255);
+      --panel: oklch(17% 0.012 255);
+      --raised: oklch(21% 0.014 255);
+      --ink: oklch(95% 0.006 85);
+      --ink-muted: oklch(78% 0.012 255);
+      --signal: oklch(84% 0.21 118);
+      --signal-ink: oklch(15% 0.02 120);
+      --hairline: oklch(28% 0.012 255);
+      --hairline-bright: oklch(42% 0.016 255);
+      --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .serif {
+      font-family: "Instrument Serif", serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes stageFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes signalPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .reveal {
+      opacity: 0;
+      animation: stageFade 580ms var(--ease-expo) forwards;
+      animation-delay: calc(var(--i, 0) * 80ms);
+    }
+
+    /* Top Studio Ribbon */
+    .studio-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--panel);
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .bar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+
+    .beacon {
+      width: 7px;
+      height: 7px;
+      background: var(--signal);
+      display: inline-block;
+      animation: signalPulse 2s ease-in-out infinite;
+    }
+
+    .bar-coords {
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .audio-toggle {
+      border: 1px solid var(--hairline-bright);
+      background: var(--raised);
+      color: var(--ink);
+      padding: 7px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 140ms, background-color 140ms, transform 110ms var(--ease-expo);
+    }
+
+    .audio-toggle:hover {
+      border-color: var(--signal);
+    }
+
+    .audio-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .audio-toggle.muted {
+      color: var(--ink-muted);
+      border-color: var(--hairline);
+    }
+
+    /* Asymmetric 42 / 58 Split Stage */
+    .split-stage {
+      display: grid;
+      grid-template-columns: minmax(320px, 42%) 1fr;
+      min-height: calc(100vh - 51px);
+    }
+
+    .archive-pane {
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+    }
+
+    .thesis-block {
+      padding: 32px 28px 26px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .thesis-index {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--signal);
+      margin-bottom: 14px;
+    }
+
+    .thesis-title {
+      font-size: clamp(2.6rem, 4.4vw, 4.5rem);
+      line-height: 0.92;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
+    .thesis-title em {
+      font-style: italic;
+      color: var(--signal);
+    }
+
+    .thesis-sub {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      max-width: 44ch;
+    }
+
+    /* Curated Numbered Archive Ledger */
+    .archive-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .archive-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--hairline);
+      padding: 18px 28px;
+      color: var(--ink);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 16px;
+      align-items: center;
+      transition: background-color 160ms var(--ease-expo), transform 120ms var(--ease-expo);
+    }
+
+    .archive-item:hover {
+      background: var(--panel);
+    }
+
+    .archive-item:active {
+      transform: scale(0.994);
+    }
+
+    .archive-item.active {
+      background: var(--panel);
+      box-shadow: inset 3px 0 0 var(--signal);
+    }
+
+    .item-code {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .archive-item.active .item-code {
+      color: var(--signal);
+    }
+
+    .item-name {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .item-spec {
+      font-size: 11px;
+      color: var(--ink-muted);
+      text-align: right;
+    }
+
+    .archive-foot {
+      margin-top: auto;
+      padding: 18px 28px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Right Pane: Live Impulse Chamber */
+    .chamber-pane {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      padding: 28px;
+      gap: 22px;
+    }
+
+    .chamber-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+      flex-wrap: wrap;
+    }
+
+    .chamber-name {
+      font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+      line-height: 1;
+      margin-top: 6px;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      gap: 28px;
+      align-items: baseline;
+    }
+
+    .metric-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-k {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .metric-v {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Canvas Oscilloscope & Spectrum */
+    .scope-frame {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--hairline-bright);
+      padding: 14px;
+    }
+
+    .scope-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    #acoustic-canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+    }
+
+    /* Chamber Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .control-box {
+      background: var(--raised);
+      border: 1px solid var(--hairline);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .box-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .box-label strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--paper);
+      border: 1px solid var(--hairline-bright);
+      cursor: ew-resize;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 20px;
+      background: var(--signal);
+      border: 1px solid var(--paper);
+      cursor: ew-resize;
+    }
+
+    .material-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .mat-btn {
+      background: var(--paper);
+      color: var(--ink-muted);
+      border: 1px solid var(--hairline);
+      padding: 9px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      transition: border-color 140ms, color 140ms, transform 100ms;
+    }
+
+    .mat-btn:hover {
+      border-color: var(--ink-muted);
+      color: var(--ink);
+    }
+
+    .mat-btn:active {
+      transform: scale(0.97);
+    }
+
+    .mat-btn.active {
+      border-color: var(--signal);
+      color: var(--signal);
+    }
+
+    /* Trigger Bar */
+    .impulse-bar {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .impulse-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .impulse-btn {
+      background: var(--signal);
+      color: var(--signal-ink);
+      border: 1px solid var(--signal);
+      padding: 13px 22px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 110ms var(--ease-expo), filter 120ms;
+    }
+
+    .impulse-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .impulse-btn:active {
+      transform: scale(0.96);
+    }
+
+    @media (max-width: 960px) {
+      .split-stage {
+        grid-template-columns: 1fr;
+      }
+      .archive-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .controls-grid, .impulse-bar {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-strip {
+        gap: 18px;
+      }
+      .chamber-pane, .thesis-block, .archive-item {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-bar">
+    <div class="bar-left mono">
+      <span class="beacon" aria-hidden="true"></span>
+      <span style="font-weight: 700;">KINETIK ACOUSTICS</span>
+      <span class="bar-coords">47.3769° N · 23.5505° S</span>
+    </div>
+    <button type="button" class="audio-toggle mono" id="audio-toggle" aria-pressed="true">
+      <span class="beacon" id="audio-led" aria-hidden="true"></span>
+      <span id="audio-label">AUDIO [ON]</span>
+    </button>
+  </header>
+
+  <main class="split-stage">
+    <!-- LEFT PANE: MONUMENTAL THESIS & NUMBERED ARCHIVE INDEX -->
+    <section class="archive-pane reveal" style="--i: 0;">
+      <div class="thesis-block">
+        <div class="thesis-index mono">00 // ARCHITECTURAL SOUND BENCH</div>
+        <h1 class="serif thesis-title">Space is a <em>resonant</em> instrument.</h1>
+        <p class="thesis-sub">
+          Acoustic geometry, absorption envelopes, and real-time RT60 impulse modeling across four commissioned halls.
+        </p>
+      </div>
+
+      <div class="archive-list" id="archive-list"></div>
+
+      <div class="archive-foot mono tabular-nums">
+        <span>ZERO-ASSET WEB AUDIO SYNTH</span>
+        <span>4 CHAMBERS INDEXED</span>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: LIVE ACOUSTIC IMPULSE CHAMBER -->
+    <section class="chamber-pane reveal" id="chamber-stage" style="--i: 1;">
+      <div class="chamber-head">
+        <div>
+          <div class="mono" style="font-size: 11px; color: var(--signal);" id="stage-code">01 // SÃO PAULO</div>
+          <h2 class="serif chamber-name" id="stage-name">Sala São Paulo Annex</h2>
+        </div>
+        <div class="telemetry-strip mono tabular-nums">
+          <div class="metric-cell">
+            <span class="metric-k">RT60 DECAY</span>
+            <span class="metric-v" style="color: var(--signal);" id="val-rt60">1.42s</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-k">STI CLARITY</span>
+            <span class="metric-v" id="val-sti">0.78</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-k">SCHROEDER</span>
+            <span class="metric-v" id="val-schroeder">94 Hz</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scope-frame">
+        <div class="scope-meta mono tabular-nums">
+          <span>IMPULSE ENVELOPE (dB) · OCTAVE ABSORPTION 125Hz–4kHz</span>
+          <span id="peak-db">-12.0 dBFS</span>
+        </div>
+        <canvas id="acoustic-canvas" width="760" height="220" aria-label="Acoustic impulse decay and absorption curve"></canvas>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-box">
+          <div class="box-label mono tabular-nums">
+            <span>CHAMBER VOLUME</span>
+            <strong id="vol-label">1,840 m³</strong>
+          </div>
+          <input id="vol-slider" type="range" min="180" max="4200" step="20" value="1840" aria-label="Chamber volume in cubic meters" />
+          <div class="mono" style="font-size: 10px; color: var(--ink-muted);">
+            Sabine decay scales proportionally with internal air volume and surface damping coefficient (α).
+          </div>
+        </div>
+
+        <div class="control-box">
+          <div class="box-label mono">
+            <span>PRIMARY BOUNDARY MATERIAL</span>
+            <strong id="mat-alpha">α = 0.24</strong>
+          </div>
+          <div class="material-row mono" id="material-row">
+            <button type="button" class="mat-btn" data-mat="CONCRETE"><span>CONCRETE</span><span>0.06</span></button>
+            <button type="button" class="mat-btn active" data-mat="OAK"><span>OAK SLAT</span><span>0.24</span></button>
+            <button type="button" class="mat-btn" data-mat="FELT"><span>WOOL FELT</span><span>0.62</span></button>
+            <button type="button" class="mat-btn" data-mat="GLASS"><span>GLASS</span><span>0.14</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="impulse-bar">
+        <div class="impulse-note mono tabular-nums" id="synth-status">
+          SYNTH READY // Procedural Web Audio impulse (exponential envelope, zero external assets).
+        </div>
+        <button type="button" class="impulse-btn mono" id="impulse-btn">
+          TRIGGER IMPULSE TAP [SPACE]
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CHAMBERS = [
+      { code: '01 // SÃO PAULO', name: 'Sala São Paulo Annex', volume: 1840, material: 'OAK', note: 'Adjustable timber canopy' },
+      { code: '02 // ZÜRICH', name: 'Kraftwerk Concrete Gallery', volume: 3200, material: 'CONCRETE', note: 'Raw industrial vault' },
+      { code: '03 // TOKYO', name: 'Shibuya Listening Bar', volume: 260, material: 'FELT', note: 'Intimate horn dispersion' },
+      { code: '04 // VALS', name: 'Therme Quartz Pavilion', volume: 1120, material: 'GLASS', note: 'Specular reflection study' },
+    ];
+
+    const MATERIALS = {
+      CONCRETE: { alpha: 0.06, baseFreq: 195, cutoff: 3400, decay: 0.14, dbfs: '-10.5' },
+      OAK: { alpha: 0.24, baseFreq: 310, cutoff: 1450, decay: 0.065, dbfs: '-14.0' },
+      FELT: { alpha: 0.62, baseFreq: 135, cutoff: 620, decay: 0.032, dbfs: '-18.5' },
+      GLASS: { alpha: 0.14, baseFreq: 660, cutoff: 4200, decay: 0.19, dbfs: '-12.0' },
+    };
+
+    const state = {
+      chamber: CHAMBERS[0],
+      volume: 1840,
+      material: 'OAK',
+      muted: false,
+      rt60: 1.42,
+      sti: 0.78,
+      schroeder: 94,
+      dispRt60: 1.42,
+      dispSti: 0.78,
+      dispSchroeder: 94,
+      flash: 0,
+    };
+
+    // Zero-asset procedural Web Audio synthesis
+    let audioCtx = null;
+    function triggerAcousticImpulse() {
+      state.flash = 1.0;
+      if (state.muted) {
+        $('synth-status').textContent = 'MUTED // Toggle AUDIO [ON] to hear procedural room transient.';
+        return;
+      }
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      if (!audioCtx) audioCtx = new Ctor();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const mat = MATERIALS[state.material];
+      const now = audioCtx.currentTime;
+      const roomScale = Math.min(1.6, Math.max(0.75, state.volume / 1800));
+      const dur = mat.decay * roomScale;
+
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = state.material === 'GLASS' ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(mat.baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(48, mat.baseFreq * 0.42), now + dur);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(mat.cutoff, now);
+
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+
+      $('synth-status').textContent = `IMPULSE FIRED // ${state.material} · ${Math.round(mat.baseFreq)}Hz -> ${Math.round(dur * 1000)}ms envelope`;
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function renderArchive() {
+      const list = $('archive-list');
+      list.innerHTML = '';
+      CHAMBERS.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `archive-item ${c.code === state.chamber.code ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div>
+            <div class="item-code mono">${c.code}</div>
+            <div class="item-name">${c.name}</div>
+          </div>
+          <div class="item-spec mono tabular-nums">
+            <div>${c.volume.toLocaleString('en-US')} m³</div>
+            <div>${c.material}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.chamber = c;
+          state.volume = c.volume;
+          state.material = c.material;
+          $('vol-slider').value = c.volume;
+          syncMaterialButtons();
+          renderArchive();
+          recompute();
+          const stage = $('chamber-stage');
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches && stage.animate) {
+            stage.animate([{ opacity: 0.72, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], {
+              duration: 240,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            });
+          }
+          triggerAcousticImpulse();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function syncMaterialButtons() {
+      document.querySelectorAll('.mat-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mat === state.material);
+      });
+    }
+
+    let numRaf = 0;
+    function recompute() {
+      const mat = MATERIALS[state.material];
+      const surfaceArea = 6 * Math.pow(state.volume, 2 / 3);
+      const rt60 = Math.min(3.8, Math.max(0.24, (0.161 * state.volume) / (surfaceArea * (mat.alpha + 0.08))));
+      const sti = Math.min(0.96, Math.max(0.42, 0.94 - rt60 * 0.14));
+      const schroeder = Math.round(2000 * Math.sqrt(rt60 / state.volume));
+
+      state.rt60 = rt60;
+      state.sti = sti;
+      state.schroeder = schroeder;
+
+      $('stage-code').textContent = state.chamber.code;
+      $('stage-name').textContent = state.chamber.name;
+      $('vol-label').textContent = `${state.volume.toLocaleString('en-US')} m³`;
+      $('mat-alpha').textContent = `α = ${mat.alpha.toFixed(2)}`;
+      $('peak-db').textContent = `${mat.dbfs} dBFS`;
+
+      cancelAnimationFrame(numRaf);
+      const s0 = state.dispRt60;
+      const i0 = state.dispSti;
+      const f0 = state.dispSchroeder;
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / 240);
+        const e = 1 - Math.pow(1 - p, 3);
+        state.dispRt60 = s0 + (rt60 - s0) * e;
+        state.dispSti = i0 + (sti - i0) * e;
+        state.dispSchroeder = f0 + (schroeder - f0) * e;
+        $('val-rt60').textContent = `${state.dispRt60.toFixed(2)}s`;
+        $('val-sti').textContent = state.dispSti.toFixed(2);
+        $('val-schroeder').textContent = `${Math.round(state.dispSchroeder)} Hz`;
+        if (p < 1) numRaf = requestAnimationFrame(step);
+      };
+      numRaf = requestAnimationFrame(step);
+    }
+
+    // Real-time Canvas Oscilloscope & Impulse Envelope
+    const canvas = $('acoustic-canvas');
+    const ctx2d = canvas.getContext('2d');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function drawScope(t) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx2d.clearRect(0, 0, w, h);
+
+      // Hairline horizontal dB grid
+      ctx2d.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx2d.lineWidth = 1;
+      [0.25, 0.5, 0.75].forEach((frac) => {
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, h * frac);
+        ctx2d.lineTo(w, h * frac);
+        ctx2d.stroke();
+      });
+
+      // Octave absorption bars in background
+      const bands = [0.22, 0.36, 0.55, 0.72, 0.84, 0.92];
+      const matBoost = MATERIALS[state.material].alpha;
+      const bw = w / bands.length;
+      bands.forEach((b, idx) => {
+        const barH = Math.min(h * 0.75, h * (b * (0.35 + matBoost * 0.85)));
+        ctx2d.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx2d.fillRect(idx * bw + 8, h - barH, bw - 16, barH);
+      });
+
+      // Exponential impulse decay waveform
+      state.flash *= 0.92;
+      const amp = (0.36 + state.flash * 0.48) * (h * 0.42);
+      const decayRate = Math.max(1.4, 5.2 - state.rt60 * 1.05);
+      const phase = reduced ? 0 : t * 0.004;
+
+      ctx2d.strokeStyle = '#d4f542';
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      for (let x = 0; x <= w; x += 3) {
+        const u = x / w;
+        const env = Math.exp(-u * decayRate);
+        const y = h * 0.5 + Math.sin(u * 48 - phase) * Math.cos(u * 11) * amp * env;
+        if (x === 0) ctx2d.moveTo(x, y);
+        else ctx2d.lineTo(x, y);
+      }
+      ctx2d.stroke();
+
+      if (!reduced) requestAnimationFrame(drawScope);
+    }
+
+    $('vol-slider').addEventListener('input', (e) => {
+      state.volume = Number(e.target.value);
+      recompute();
+    });
+
+    document.querySelectorAll('.mat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.material = btn.dataset.mat;
+        syncMaterialButtons();
+        recompute();
+        triggerAcousticImpulse();
+      });
+    });
+
+    $('audio-toggle').addEventListener('click', () => {
+      state.muted = !state.muted;
+      $('audio-toggle').classList.toggle('muted', state.muted);
+      $('audio-toggle').setAttribute('aria-pressed', String(!state.muted));
+      $('audio-label').textContent = state.muted ? 'AUDIO [OFF]' : 'AUDIO [ON]';
+      $('audio-led').style.background = state.muted ? 'var(--ink-muted)' : 'var(--signal)';
+    });
+
+    $('impulse-btn').addEventListener('click', triggerAcousticImpulse);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        triggerAcousticImpulse();
+      }
+    });
+
+    renderArchive();
+    syncMaterialButtons();
+    recompute();
+    requestAnimationFrame(drawScope);
+  </script>
+</body>
+</html>

@@ -21,10 +21,11 @@ Extract from the user request. Ask only what is blocking; otherwise pick a bold 
 
 User instructions override every default in this skill.
 
-### 1.1 Multi-Screen Continuity & Component Registry (`design-lock.mjs`)
+### 1.1 Multi-Screen Continuity & Redesign vs. Incremental (`design-lock.mjs`)
 Always run `node scripts/design-lock.mjs status <project-dir>` before starting:
 - **Screen 1 (`STATUS: GREENFIELD`):** Extract reusable chart/glyph/filter primitives into `components/ui/<Name>.tsx` and run `node scripts/design-lock.mjs scan <project-dir> --write`.
-- **Screen 2..N (`STATUS: LOCKED`):** Inherit all locked OKLCH tokens/fonts from `.ui-design-lock.json`, query `node scripts/design-lock.mjs find <project-dir> <keyword>` before building any chart, calendar, or control, reuse registered components, and run `node scripts/design-lock.mjs verify <project-dir>`.
+- **Screen 2..N (`STATUS: LOCKED` — Incremental additions):** Inherit all locked OKLCH tokens/fonts from `.ui-design-lock.json`, query `node scripts/design-lock.mjs find <project-dir> <keyword>` before building any chart, calendar, or control, reuse registered components, and run `node scripts/design-lock.mjs verify <project-dir>`.
+- **Visual Redesign / Refactor (*"refactor/redesign the charts/UI"*):** Preserve analytical data pipelines and scales, intentionally replace the old visual DNA (layout, tokens, typography), then re-lock via `node scripts/design-lock.mjs scan <project-dir> --write`.
 
 ---
 

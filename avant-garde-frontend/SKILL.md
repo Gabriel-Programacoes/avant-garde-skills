@@ -14,32 +14,35 @@ When the user sends a **short or simple request** (even 5 words like *"site para
 | Input | If user gives it | If user prompt is simple / missing details |
 |-------|------------------|--------------------------------------------|
 | Purpose / audience | Use it | Infer from domain and state a sharp positioning thesis |
-| Subject / content | Mine it for the concept (section 3.1) | Invent hyper-specific, realistic domain data (real coordinates, materials, technical metrics, prices, horarios) — never use "Lorem ipsum" or "Feature 1/2/3" |
+| Subject / content | Mine it for the concept (section 3.1) | Invent hyper-specific, realistic domain data (real coordinates, materials, technical metrics, prices, schedules) — never use "Lorem ipsum" or "Feature 1/2/3" |
 | Light vs. Dark Polarity | Follow user choice | **Match the subject's natural light:** use **Sunlit Daylight / Warm Paper / Alabaster** for botanical, architecture, wellness, coffee, editorial, retail, daytime utilities; use **Obsidian / Night** for cinema, audio, night-vision, space, terminal |
-| Style direction (e.g. "glassmorphism", "retro", "pixel", "minimal", "brutalist") | Translate via the **Anti-Slop Style Elevation Matrix (section 2.1)** | Run divergence (section 3.3) |
+| Style direction (e.g. "glassmorphism", "retro", "pixel", "minimal", "brutalist") | Translate via the **Anti-Slop Style Elevation Matrix (section 2.2)** | Select contemporary studio direction via section 2.1 + run divergence (section 3.3) |
 | Palette | Treat as source of truth; blend via section 4 | Generate via `scripts/palette.mjs` (`--light` for daylight themes) |
 | Fonts & Stack | Use them | Pick from section 5 & section 7 |
 
-User instructions override every default in this skill, including divergence and constraints — **but every requested style must be executed in its high-craft, anti-slop form (section 2.1).**
+User instructions override every default in this skill, including divergence and constraints — **but every requested style must be executed in its high-craft, anti-slop form (section 2.2).**
+For action-oriented vague prompts (*"build X"*, *"refactor this UI to look modern"*, *"designs do momento"*), **execute directly using Concept B (Unexpected, usable)** and declare in 1 line before coding: `Archetype | Concept Metaphor | Drawn Constraints | Signature Moment`. Pause to present 3 options (A/B/C) only when the user explicitly asks for design options or a design-only spec.
 
-### 1.1 Multi-Screen Continuity & Component Registry (`design-lock.mjs`)
+### 1.1 Multi-Screen Continuity & Redesign vs. Incremental (`design-lock.mjs`)
 Before choosing a palette, typography, or layout, **always run `node scripts/design-lock.mjs status <project-dir>`**:
 
-1. **Screen 1 (Greenfield Project — `STATUS: GREENFIELD`):**
-   - Extract every reusable UI widget (Custom Calendar, Slot Picker, Segmented Pill Switcher, Top Nav Pill, Metric Card, Modal/Drawer) into standalone, typed components inside `components/ui/<ComponentName>.tsx` — **never trap reusable widgets inline inside a single page file**.
+1. **Greenfield (`STATUS: GREENFIELD`):**
+   - Extract every reusable UI widget (Custom Calendar, Slot Picker, Segmented Switcher, Top Nav Bar, Metric Card, Modal/Drawer) into standalone, typed components inside `components/ui/<ComponentName>.tsx` — **never trap reusable widgets inline inside a single page file**.
    - Immediately after building Screen 1, lock the project's Design DNA and register its components:
      ```bash
      node scripts/design-lock.mjs scan <project-dir> --name "<project>" --archetype "<style>" --write
      ```
-2. **Screen 2..N of the Same Project (`STATUS: LOCKED` or `UNLOCKED_EXISTING_UI`):**
+2. **Existing Project — Incremental (`Screen 2..N` — e.g. *"add settings screen"*, *"add modal"*):**
    - **Zero Design Drift Law:** Do **not** run `history.md` anti-repetition or invent new colors, fonts, border-radii, or surface styles. Inherit 100% of the CSS custom properties (`tokens`) and `fonts` locked in `.ui-design-lock.json`.
-   - **Mandatory Component Discovery & Reuse:** Before building any interactive widget (e.g., user asks for *"a calendar on screen 20"*, *"a tab switcher"*, *"a header"* or in Portuguese *"um calendário na tela 20"*, *"um seletor de abas"*), query the project registry first:
+   - **Mandatory Component Discovery & Reuse:** Before building any interactive widget (e.g. *"a calendar on screen 20"*, *"a tab switcher"*, *"a header"* or PT *"um calendário na tela 20"*, *"um seletor de abas"*), query the registry first:
      ```bash
      node scripts/design-lock.mjs find <project-dir> <keyword>   # e.g. calendar, calendario, tabs, nav, card
      ```
-   - If `MATCH_FOUND` is returned, **import and reuse that exact component** from `components/ui/`. If the new screen needs an extra capability (e.g., compact view or range selection), add an optional backward-compatible prop (`variant?: 'default' | 'compact'`) to the shared component rather than creating a second conflicting component.
+   - If `MATCH_FOUND` is returned, **import and reuse that exact component** from `components/ui/` (extend with optional backward-compatible props like `variant?: 'default' | 'compact'` rather than duplicating).
    - If `NO_MATCH` is returned and the widget is reusable, create it in `components/ui/<ComponentName>.tsx` and register it with `node scripts/design-lock.mjs register <project-dir> --name <Name> --path components/ui/<Name>.tsx --tags <tags>`.
    - Verify continuity before finishing: `node scripts/design-lock.mjs verify <project-dir>`.
+3. **Existing Project — Visual Redesign / Refactor (e.g. *"refactor the current interface"*, *"redesign this UI"*, *"refatore a interface atual para algo bonito"*):**
+   - Preserve business logic, state, routes, and API contracts, but **intentionally break the old visual DNA** — replace the layout archetype, color system, typography, and motion with an authored **Editorial Bold** direction (sections 2.1 & 3), then lock the new DNA via `node scripts/design-lock.mjs scan <project-dir> --name "<project>" --archetype "<style>" --write`.
 
 ## 2. Anti-AI-look rules
 
@@ -65,9 +68,10 @@ Most users do not know frontend or design jargon. They will ask for *"a clean an
 
 | What the User Says (Layman Prompt) | What They Actually Mean | Studio Direction to Build Automatically |
 |------------------------------------|-------------------------|-----------------------------------------|
-| **"Clean and modern" / "Beautiful" / "Clean"**<br>*(PT: "Bonita e moderna" / "Limpa" / "Agradável")* | Easy to use, trustworthy, contemporary, visually warm, feels like a $50k agency product. | **Sunlit Architectural Daylight + Refractive Tactile Details:** Warm alabaster/stone surface (`oklch(97% 0.008 80)`), expressive serif + clean geometric sans (`Instrument Serif` + `Plus Jakarta Sans`), asymmetric bento layout (never 3 equal cards), 1 rich domain accent (sage, terracotta, cobalt, or amber), a floating optical-glass action bar, and an **interactive utility/simulator** right in the hero. |
+| **"Clean and modern" / "Beautiful" / "Current design"**<br>*(PT: "Bonita e moderna" / "Limpa" / "Designs do momento")* | Trustworthy, contemporary, authored, feels like a $50k studio build — **never one fixed beige template**. | **Editorial Bold Selection (Anti-Monoculture):** Check `history.md` and domain, then pick **1** distinct studio direction: **Editorial Swiss High-Contrast** (asymmetric hairline rules + 1 dominant chroma band), **Sunlit Architectural Daylight** (`oklch(97% 0.008 H)` + warm stone), **Obsidian Precision Studio** (`oklch(14% 0.01 H)` + razor hairlines), or **Refractive Tactile Atelier**. Pair expressive display + clean sans/mono, an asymmetric layout (never equal 3-card rows), a **live above-the-fold utility**, and **1 mandatory Signature Moment**. |
+| **"Outside the box" / "Bold" / "Memorable"**<br>*(PT: "Fora da caixinha" / "Ousada" / "Diferenciada")* | Wants an unexpected structural twist while keeping navigation and readability effortless. | **Concept B (Unexpected, Usable):** Draw domain-specific constraints (`constraints.mjs 2 --domain <domain>`), commit to a domain metaphor (3.1), use dramatic typographic scale contrast (`11px` mono vs `clamp(3rem,7vw,6.5rem)` display), and build 1 interactive signature artifact. |
 | **"Elegant" / "Sophisticated" / "Premium"**<br>*(PT: "Elegante" / "Chique" / "Sofisticada")* | High perceived value, calm authority, boutique feel. | **Editorial Atelier / Quiet Luxury:** Creamy travertine or deep espresso velvet, high-contrast serif headlines, generous negative space, hairline 1px borders, subtle film texture, and smooth `expo.out` transitions. |
-| **"Fast" / "Practical" / "Productive" / "System"**<br>*(PT: "Rápida" / "Prática" / "Produtiva" / "Sistema")* | Zero fluff, scannable, immediate feedback, professional tool. | **High-Craft Daylight or Obsidian Studio (Linear / Cron / Stripe style):** Crisp 1px surface hierarchy, `tabular-nums` metrics, inline search/filters, segmented pill switchers, and instant `<120ms` micro-interactions. |
+| **"Fast" / "Practical" / "Productive" / "System"**<br>*(PT: "Rápida" / "Prática" / "Produtiva" / "Sistema")* | Zero fluff, scannable, immediate feedback, professional tool. | **High-Craft Daylight or Obsidian Studio (Linear / Cron / Stripe style):** Crisp 1px surface hierarchy, `tabular-nums` metrics, inline search/filters, segmented switchers, and instant `<120ms` micro-interactions. |
 | **"Fun" / "Playful" / "Gamified"**<br>*(PT: "Divertida" / "Jovem" / "Gameficada")* | Energetic, tactile, rewarding to click. | **Tactile Pop & Physical Play:** High-chroma OKLCH accents on warm cream, physical buttons that depress `2px` on click, progress streaks, and spring physics. |
 | **"High-tech" / "Futuristic" / "Cinematic"**<br>*(PT: "Tecnológica" / "Futurista" / "Impactante")* | Cinematic, memorable, cutting-edge. | **Spatial Refractive UI or Interactive WebGL Stage:** Living light/shader canvas behind optical glass cards with 1px specular rims and kinetic counters. |
 
@@ -97,10 +101,10 @@ Generate 3 concepts that differ on at least 3 of these axes: layout model, navig
 - **B — Unexpected**: built from a less obvious fact in 3.1.
 - **C — Wild**: breaks a web convention (scroll direction, navigation, reading order).
 
-Describe each in 3 lines (metaphor, visual rule, memorable moment). Let the user choose; if they want autonomy, pick B or C unless the context requires caution (e.g. banking, healthcare). Mixing elements from several concepts is allowed.
+Describe each in 3 lines (metaphor, visual rule, memorable moment). When the user asks for options or design exploration, let them choose; when they issue an action prompt (*"build X"*, *"refactor this UI"*), execute **Concept B (Unexpected, usable)** directly unless high-stakes compliance requires extra restraint.
 
 ### 3.4 Constraint draw
-Run `node scripts/constraints.mjs 2` for default high-beauty, usability-safe studio craft rules (ideal when the user asks for a "modern, beautiful, clean, or commercial" screen). Pass `--wild` (`node scripts/constraints.mjs 2 --wild`) only when the project calls for experimental, convention-breaking art direction. Redraw once if a constraint conflicts with the brief or accessibility.
+Run `node scripts/constraints.mjs 2 --domain <saas|ecommerce|editorial|portfolio|wellness>` for **Editorial Bold** studio craft rules (authored, high-contrast, usability-safe). Pass `--wild` (`node scripts/constraints.mjs 2 --wild`) when the project calls for convention-breaking art direction. Redraw once if a constraint conflicts with the brief or accessibility.
 
 ### 3.5 Anti-repetition memory
 Read `history.md` in this skill folder before choosing a direction. Do not reuse a metaphor, display font, dominant hue (±20°) or signature interaction from the last 5 entries unless the user asks. After the project, append one line:
@@ -121,6 +125,7 @@ Combine two, or take one and change at least 2 axes from 3.3.
 **NEVER repeat the same structural formula across projects.** The common failure mode is changing colors/fonts while replicating the exact same page anatomy:
 `[Navbar] -> [Centered Hero with Big Title + Subtitle] -> [3 Equal KPI Cards in a row] -> [1 Big Chart] -> [1 Simulator at the bottom]`.
 This makes every system look like a cloned SaaS marketing page disguised as software.
+The auditor rejects two or more equal three/four-column grids in one screen. Prefer the domain archetype below over stacked equal card rows.
 
 Before structuring a screen, explicitly choose one of 5 distinct structural archetypes matching the domain:
 1. **Institutional Command Desk (Bloomberg / Aladdin / Linear Workbench)**:
@@ -143,9 +148,8 @@ Before structuring a screen, explicitly choose one of 5 distinct structural arch
    - Monumental editorial typography scale, narrative scroll-driven transitions, inline Tufte margin plots.
    - Ideal for: Publishing, public reports, longform research, brand manifestos.
 
-State the chosen structural archetype in one line before building layout.
-
-State the chosen concept in one line: metaphor + visual rule + drawn constraints + memorable moment.
+State the chosen structural archetype and concept in one line before building:
+`Archetype | Concept Metaphor | Drawn Constraints | Signature Moment` (if you cannot name a concrete signature moment, the direction is still too generic).
 
 ## 4. Color system
 
@@ -183,27 +187,7 @@ Ramp steps beyond sRGB are chroma-clamped automatically. If Node is unavailable,
 - Provide a `prefers-color-scheme` dark variant when relevant. Do not invert the light theme; re-tune L and lower chroma.
 
 ### 4.5 Token output (CSS)
-```css
-:root {
-  --paper: oklch(97% 0.01 85); /* #f8f5ee */
-  --ink: oklch(18% 0.02 85); /* #161107 — 17.3:1 on paper */
-  --dominant: oklch(62% 0.21 28); /* #ea3d35 — 3.7:1 on paper: large text/UI only */
-  --accent: oklch(70% 0.11 200); /* #2bb3b9 */
-  --signal: oklch(88% 0.2 120); /* #c8e928 */
-  --bridge: color-mix(in oklch, var(--dominant) 50%, var(--accent));
-}
-```
-Always add a hex fallback comment next to each token. Expose the same tokens to Tailwind v4 via `@theme` if Tailwind is used:
-```css
-@import "tailwindcss";
-@theme {
-  --color-paper: oklch(97% 0.01 85);
-  --color-ink: oklch(18% 0.02 85);
-  --color-dominant: oklch(62% 0.21 28);
-  --font-display: "Your Display", serif;
-  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-}
-```
+Define semantic OKLCH custom properties (`--paper`, `--ink`, `--dominant`, `--accent`, `--signal`, `--bridge`) with hex fallback comments next to each token, and expose them via Tailwind v4 `@theme` when Tailwind is used. See [`examples/tokens.css`](examples/tokens.css).
 
 ## 5. Typography
 
@@ -227,7 +211,7 @@ A user should **never** have to say *"com animações"* to receive a living inte
 
 1. **Tier 1 — Baseline Living UI (Mandatory on 100% of screens, even simple prompts):**
    - **Staggered Entrance Reveal:** Cards, headlines, and panels enter with a staggered `cubic-bezier(0.16, 1, 0.3, 1)` keyframe (`translateY(14px) -> 0`, `opacity: 0 -> 1`, `--delay: 60ms * i`).
-   - **Sliding Pill Indicator:** Segmented controls and tab bars use a smoothly gliding active indicator (`transform: translateX(...)` with spring easing) instead of abrupt background swaps.
+   - **Sliding Active Indicator:** Segmented controls and tab bars use a smoothly gliding active indicator (`transform: translateX(...)` with spring easing) instead of abrupt background swaps.
    - **Live Numeric Interpolation (`requestAnimationFrame`):** Hero KPIs, prices, and percentages count up on initial load and interpolate smoothly whenever the user switches tabs, protocols, or dates.
    - **Living SVG & Status Beacons:** SVG curves draw in via `stroke-dashoffset` animation and active status indicators pulse (`@keyframes beaconPulse`).
    - **Tactile Hover & Press Physics:** Cards elevate on `:hover` (`translateY(-2px)` + border/shadow luminance shift), track cursor spotlight (`--mx`, `--my`), and buttons compress (`scale(0.97)`) on `:active`.
@@ -249,32 +233,7 @@ Toolbox:
 Signature interaction ideas (pick 2–4, not all): scroll-pinned storytelling sections, image distortion shader on hover, magnetic buttons, custom cursor with context labels, kinetic marquee, horizontal scroll gallery, preloader with count-up, scroll-velocity skew, mask/clip-path reveals, sticky stacked cards, WebGL hero reacting to mouse.
 
 ### 6.1 Base setup: GSAP + Lenis + reduced motion (React/Next.js)
-```tsx
-'use client';
-import { useEffect } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
-
-gsap.registerPlugin(ScrollTrigger);
-
-export function SmoothScroll({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const lenis = new Lenis();
-    lenis.on('scroll', ScrollTrigger.update);
-    const tick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-    };
-  }, []);
-  return <>{children}</>;
-}
-```
+Sync Lenis with `ScrollTrigger.update` inside `gsap.ticker` (`lagSmoothing(0)`) and bail out when `prefers-reduced-motion: reduce` matches — see [`examples/smooth-scroll.tsx`](examples/smooth-scroll.tsx).
 - In components, use `useGSAP()` from `@gsap/react` with a `scope` ref so animations are cleaned up on unmount.
 - Wrap animations in `gsap.matchMedia()` with `(prefers-reduced-motion: no-preference)`. In the reduced branch, show final states or simple fades.
 - Animate only `transform` and `opacity` (plus `clip-path` and filters sparingly). Never animate `width`, `height`, `top` or `left` on scroll.
@@ -292,20 +251,7 @@ Code alone gives abstract shapes. Real impact comes from art direction:
 - If an image generation tool is available, generate textures, posters or hero art in the project's palette and concept. Keep one consistent visual style across all generated assets.
 - Spline (exported scene) or a hand-made Three.js scene for 3D; procedural shaders (noise, displacement, dithering) for backgrounds.
 - Treat images: duotone with the palette, halftone, grain, crop aggressively. Untreated stock photos look generic.
-- **Zero-Asset Fallback (when user provides no photos):** Never leave empty colored boxes. Combine kinetic typography with an inline SVG film-grain overlay and procedural canvas/SVG geometry:
-  ```tsx
-  export function TactileGrain({ opacity = 0.045 }: { opacity?: number }) {
-    return (
-      <svg aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 h-full w-full" style={{ opacity }}>
-        <filter id="ag-grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves={3} stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#ag-grain)" />
-      </svg>
-    );
-  }
-  ```
+- **Zero-Asset Fallback (when user provides no photos):** Never leave empty colored boxes. Combine kinetic typography with an inline SVG `feTurbulence` film-grain overlay and procedural canvas/SVG geometry — see [`examples/tactile-grain.tsx`](examples/tactile-grain.tsx).
 
 ## 8. Workflow
 
@@ -321,7 +267,8 @@ Code alone gives abstract shapes. Real impact comes from art direction:
 
 Scope modes:
 - **Design only** (user asks for palette, direction or design system): stop after step 4 and deliver the spec; still record history.
-- **Existing project**: reuse its stack, components and tokens. Introduce the new direction through tokens and motion; do not rewrite the app.
+- **Existing project — Incremental** (`Screen 2..N`, adding views/components): reuse its stack, components and `.ui-design-lock.json` tokens without drift.
+- **Existing project — Visual Redesign / Refactor** (*"refactor/redesign the current UI"*): preserve business logic, routes, and data; replace the visual layout, tokens, typography, and motion, then run `design-lock.mjs scan --write` to lock the new DNA.
 - **Full build**: all steps.
 
 ## 9. Visual loop and quality bar
@@ -334,6 +281,7 @@ First run the static and live DOM auditor to catch slop gradients, missing OKLCH
 node scripts/audit-ui.mjs ./src --mode web
 node scripts/audit-ui.mjs http://localhost:3000 --mode web
 ```
+For editorial, legal, clinical, or other projects requesting a light theme, run the source audit with `--theme light`. This blocks hardcoded dark backgrounds. Missing OKLCH tokens and reduced-motion guards also fail the audit.
 Then capture screenshots via the agent's browser tool or Playwright:
 ```bash
 npx playwright screenshot --viewport-size=1440,900 --full-page --wait-for-timeout=2500 http://localhost:3000 shot-desktop.png

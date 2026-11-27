@@ -1,0 +1,34 @@
+:root {
+  /* Dark Theme Surfaces */
+  --surface-canvas: oklch(14% 0.008 250);     /* Base workspace / canvas */
+  --surface-panel:  oklch(17% 0.010 250);     /* Sidebars, docked panels */
+  --surface-raised: oklch(21% 0.012 250);     /* Cards, dialogs, popovers */
+  --surface-overlay: oklch(26% 0.015 250);    /* Tooltips, command palettes */
+  --surface-sunken:  oklch(11% 0.006 250);    /* Input wells, code blocks, terminal */
+
+  /* Razor-sharp 1px Borders */
+  --border-subtle: oklch(24% 0.012 250);
+  --border-strong: oklch(34% 0.020 250);
+
+  /* Typography */
+  --text-primary:   oklch(96% 0.005 250);
+  --text-secondary: oklch(72% 0.015 250);
+  --text-tertiary:  oklch(48% 0.015 250);
+  --text-disabled:  oklch(32% 0.010 250);
+
+  /* High-Utility Accents (Use sparingly: 5% of UI max) */
+  --accent-primary: oklch(68% 0.22 145);
+  --accent-hover:   oklch(74% 0.20 145);
+  --accent-active:  oklch(62% 0.24 145);
+
+  /* Telemetry / Status LEDs */
+  --led-online:  oklch(72% 0.22 142);
+  --led-warning: oklch(78% 0.18 75);
+  --led-error:   oklch(65% 0.24 25);
+}
+
+/* Desaturate accents and dim border highlights when window loses focus */
+body.window-blurred {
+  --accent-primary: oklch(55% 0.03 250);
+  --border-strong: var(--border-subtle);
+}

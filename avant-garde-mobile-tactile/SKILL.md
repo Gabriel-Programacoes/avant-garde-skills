@@ -21,14 +21,15 @@ Extract from the user request. Ask only what is blocking; otherwise pick a bold 
 User instructions override every default in this skill.
 
 ### 1.1 Layman-to-Studio Intent Translator (Non-Technical User Prompts)
-When a user simply asks for *"um app bonito e moderno"* without technical UI terms:
+When a user simply asks for *"a clean, modern mobile app"* or *"a smooth pocket app"* (PT: *"um app bonito e moderno"*) without technical UI terms:
 - **Never ship a generic white-and-purple template, and never force dark industrial hardware onto everyday consumer apps (health, delivery, finance, booking, education).**
-- Automatically translate *"bonito e moderno"* into **Warm Sunlit Tactile + Refractive Bottom Dock**: warm alabaster/ceramic cards (`oklch(97% 0.008 80)`), fluid serif + geometric sans typography, thumb-zone segmented pill bar with `backdrop-filter: blur(16px) saturate(180%)` + 1px specular rim, and immediate spring-loaded touch feedback (`active:scale-[0.97]`).
+- Automatically translate into **Warm Sunlit Tactile + Refractive Bottom Dock**: warm alabaster/ceramic cards (`oklch(97% 0.008 80)`), fluid serif + geometric sans typography, thumb-zone segmented control bar with `backdrop-filter: blur(16px) saturate(180%)` + 1px specular rim, and immediate spring-loaded touch feedback (`active:scale-[0.97]`).
 
-### 1.2 Multi-Screen Continuity & Component Registry (`design-lock.mjs`)
+### 1.2 Multi-Screen Continuity & Redesign vs. Incremental (`design-lock.mjs`)
 Always run `node scripts/design-lock.mjs status <project-dir>` before starting:
 - **Screen 1 (`STATUS: GREENFIELD`):** Extract reusable mobile primitives (`BottomSheet`, `RotaryDial`, `CalendarPicker`, `SegmentedDock`) into `components/ui/<Name>.tsx` and run `node scripts/design-lock.mjs scan <project-dir> --write`.
-- **Screen 2..N (`STATUS: LOCKED`):** Inherit all locked OKLCH tokens/fonts from `.ui-design-lock.json`, query `node scripts/design-lock.mjs find <project-dir> <keyword>` before building any widget, reuse registered components from Screen 1, and run `node scripts/design-lock.mjs verify <project-dir>`.
+- **Screen 2..N (`STATUS: LOCKED` — Incremental additions):** Inherit all locked OKLCH tokens/fonts from `.ui-design-lock.json`, query `node scripts/design-lock.mjs find <project-dir> <keyword>` before building any widget, reuse registered components from Screen 1, and run `node scripts/design-lock.mjs verify <project-dir>`.
+- **Visual Redesign / Refactor (*"refactor/redesign the mobile UI"*):** Preserve gesture state and navigation logic, intentionally replace the old visual DNA (shell, tokens, typography), then re-lock via `node scripts/design-lock.mjs scan <project-dir> --write`.
 
 ---
 
@@ -56,7 +57,7 @@ Never ship these responsive-web mistakes in a mobile app:
 4. **Sunlight Field & Optical HUD (Leica FOTOS, CalTopo, Strava):**
    - Pure pitch-black OLED (`#000000`) with high-contrast monochrome + 1 signal color (Leica Red or Safety Amber), live histogram/clinometer grid, oversized gloved-thumb shutter/trigger bar.
 5. **Editorial Pocket Zine & Audio Deck (Poolsuite FM, Readwise):**
-   - Warm archival paper surface, floating bottom transport pill with scrubbing waveform, thumb-reachable chapter wheel.
+   - Warm archival paper surface, floating bottom transport bar with scrubbing waveform, thumb-reachable chapter wheel.
 
 ### 3.2 Constraint Draw & Anti-Repetition
 1. Read `history.md` before choosing a direction. Do not reuse the same archetype, dominant hue (±20°), or primary thumb mechanic from the last 5 entries.
@@ -73,7 +74,7 @@ Never ship these responsive-web mistakes in a mobile app:
 
 Divide the `390×844` (`100dvh`) viewport into three vertical ergonomic zones:
 1. **Top Zone (0% – 28% height): Read-Only Telemetry & Viewfinder**
-   - Status pills, live waveforms/histograms, big numeric readouts (`tabular-nums`), mode indicators. Zero critical navigation buttons here.
+   - Status indicators, live waveforms/histograms, big numeric readouts (`tabular-nums`), mode indicators. Zero critical navigation buttons here.
 2. **Center Zone (28% – 62% height): Interactive Stage / Canvas**
    - Direct manipulation surface (2D X/Y pad, optical viewfinder, tape reel, or card stack).
 3. **Bottom Thumb Zone (62% – 100% height): Primary Tactile Controls**
